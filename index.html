@@ -1,0 +1,3769 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protokol Siklus Shift Dinamis — Custom Builder & Smart Transition Engine</title>
+  <style>
+    :root {
+      --bg-body: #090d16;
+      --bg-card: #111827;
+      --bg-subtle: #182133;
+      --bg-hover: #1f293d;
+      --border-color: #263248;
+      --text-main: #f3f6fc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-indigo: #6366f1;
+      --accent-indigo-hover: #4f46e5;
+      --accent-indigo-soft: rgba(99, 102, 241, 0.16);
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.15);
+      --accent-amber: #f59e0b;
+      --accent-amber-soft: rgba(245, 158, 11, 0.16);
+      --accent-rose: #f43f5e;
+      --accent-rose-soft: rgba(244, 63, 94, 0.16);
+      --accent-cyan: #06b6d4;
+      --accent-cyan-soft: rgba(6, 182, 212, 0.15);
+      --accent-purple: #a855f7;
+      --accent-purple-soft: rgba(168, 85, 247, 0.16);
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body.light-theme {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent-indigo: #4f46e5;
+      --accent-indigo-hover: #4338ca;
+      --accent-indigo-soft: rgba(79, 70, 229, 0.1);
+      --accent-emerald: #059669;
+      --accent-emerald-soft: rgba(5, 150, 105, 0.1);
+      --accent-amber: #d97706;
+      --accent-amber-soft: rgba(217, 119, 6, 0.12);
+      --accent-rose: #e11d48;
+      --accent-rose-soft: rgba(225, 29, 72, 0.1);
+      --accent-cyan: #0891b2;
+      --accent-cyan-soft: rgba(8, 145, 178, 0.1);
+      --accent-purple: #9333ea;
+      --accent-purple-soft: rgba(147, 51, 234, 0.1);
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px 84px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-indigo-soft);
+      color: var(--accent-indigo);
+      margin-bottom: 8px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-indigo);
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .clock-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 8px 14px;
+      text-align: right;
+    }
+
+    .clock-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .clock-value {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    /* Buttons & Inputs */
+    button, select, input[type="date"], input[type="text"], textarea {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-indigo-hover);
+    }
+
+    .btn-emerald {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: #ffffff;
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+
+    .btn-danger-outline {
+      border-color: rgba(244, 63, 94, 0.45);
+      color: var(--accent-rose);
+      background: transparent;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--accent-rose-soft);
+    }
+
+    .btn-icon {
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+
+    .btn-preset {
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+    }
+
+    .btn-preset.active {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+    }
+
+    .btn-preset-custom.active {
+      background: var(--accent-purple);
+      border-color: var(--accent-purple);
+      color: #ffffff;
+    }
+
+    input[type="date"], input[type="text"], select, textarea {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent-indigo);
+      border-color: var(--accent-indigo);
+    }
+
+    /* Dynamic Shift Builder Panel */
+    .builder-panel {
+      margin-top: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .builder-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .cycle-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cycle-badge {
+      background: var(--accent-indigo);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 8px;
+    }
+
+    .date-range-pill {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--accent-indigo);
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    /* Custom Input Panel */
+    .custom-builder-box {
+      margin-top: 12px;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(168, 85, 247, 0.5);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.08);
+    }
+
+    .custom-box-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .custom-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .custom-text-input {
+      flex: 1 1 280px;
+      font-family: var(--font-mono) !important;
+      font-size: 0.85rem !important;
+      padding: 9px 12px !important;
+    }
+
+    .quick-tap-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tap-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .tap-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .tap-Malam { border-left: 3px solid var(--accent-purple); }
+    .tap-Siang { border-left: 3px solid var(--accent-amber); }
+    .tap-Pagi { border-left: 3px solid var(--accent-cyan); }
+    .tap-Libur { border-left: 3px solid var(--accent-emerald); }
+
+    .custom-preview-strip {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .preview-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .prev-chip {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+
+    .saved-custom-presets {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .saved-preset-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    .saved-preset-apply {
+      background: none;
+      border: none;
+      color: var(--accent-indigo);
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.73rem;
+    }
+
+    .saved-preset-del {
+      background: none;
+      border: none;
+      color: var(--accent-rose);
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .builder-days-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .builder-day-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 10px;
+      position: relative;
+      transition: border-color 0.15s ease;
+    }
+
+    .builder-day-card.has-qr {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .builder-day-card.has-extreme {
+      border-color: rgba(244, 63, 94, 0.75);
+    }
+
+    .builder-day-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .builder-day-num {
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .builder-day-date {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    .del-day-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .del-day-btn:hover {
+      background: var(--accent-rose-soft);
+      color: var(--accent-rose);
+      border-color: var(--accent-rose);
+    }
+
+    .shift-select {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+
+    .shift-Malam { border-left: 3px solid var(--accent-purple); }
+    .shift-Siang { border-left: 3px solid var(--accent-amber); }
+    .shift-Pagi { border-left: 3px solid var(--accent-cyan); }
+    .shift-Libur { border-left: 3px solid var(--accent-emerald); }
+
+    .qr-mini-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+    }
+
+    .extreme-mini-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-rose-soft);
+      color: var(--accent-rose);
+    }
+
+    .normal-mini-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+    }
+
+    .builder-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    /* Fatigue Alert Banner */
+    .fatigue-banner {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: var(--accent-rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    /* Main 2 Tabs */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .main-tab-btn {
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .main-tab-btn.active {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    /* Caffeine & Sleep Live Card */
+    .status-banner {
+      border-radius: 16px;
+      padding: 18px 20px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      margin-bottom: 18px;
+      transition: all 0.25s ease;
+    }
+
+    .status-banner.state-safe {
+      background: linear-gradient(135deg, var(--bg-card), var(--accent-emerald-soft));
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .status-banner.state-warn {
+      background: linear-gradient(135deg, var(--bg-card), var(--accent-amber-soft));
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .status-banner.state-stop {
+      background: linear-gradient(135deg, var(--bg-card), var(--accent-rose-soft));
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+
+    .banner-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-safe { background: var(--accent-emerald); color: #fff; }
+    .badge-warn { background: var(--accent-amber); color: #111827; }
+    .badge-stop { background: var(--accent-rose); color: #fff; }
+
+    .transition-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .banner-headline {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    .countdown-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      margin-top: 6px;
+    }
+
+    .sleep-target-box {
+      margin-top: 10px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--accent-indigo-soft);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-indigo);
+    }
+
+    .banner-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Progress Bar Card */
+    .overall-progress-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--border-color);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Day Pills & Category Chips */
+    .day-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .day-pill {
+      flex: 1 1 140px;
+      max-width: 230px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .day-pill.active {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+    }
+
+    .day-pill-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .day-pill-sub {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      opacity: 0.85;
+    }
+
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--text-main);
+      color: var(--bg-card);
+      border-color: var(--text-main);
+    }
+
+    /* Checklist Sections */
+    .day-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .day-section-header {
+      padding: 14px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .day-section-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .day-section-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .check-item:last-child {
+      border-bottom: none;
+    }
+
+    .check-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .check-box-ui {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.15s ease;
+      background: var(--bg-card);
+    }
+
+    .check-item.checked .check-box-ui {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: #ffffff;
+    }
+
+    .check-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .time-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .cat-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .cat-Tidur { background: var(--accent-indigo-soft); color: var(--accent-indigo); }
+    .cat-Kafein { background: var(--accent-amber-soft); color: var(--accent-amber); }
+    .cat-Cahaya { background: var(--accent-cyan-soft); color: var(--accent-cyan); }
+    .cat-Pribadi { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+    .cat-Kerja { background: rgba(148, 163, 184, 0.18); color: var(--text-muted); }
+
+    .item-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .check-item.checked .item-title {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .item-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Recap Grids & Charts */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    @media (max-width: 720px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 760px) {
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sub-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sub-panel h3 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .progress-row {
+      margin-bottom: 11px;
+    }
+
+    .progress-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .diagnosis-box {
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+    }
+
+    .diag-good { background: var(--accent-emerald-soft); border-color: rgba(16, 185, 129, 0.4); }
+    .diag-warn { background: var(--accent-amber-soft); border-color: rgba(245, 158, 11, 0.45); }
+    .diag-alert { background: var(--accent-rose-soft); border-color: rgba(244, 63, 94, 0.45); }
+    .diag-info { background: var(--accent-indigo-soft); border-color: rgba(99, 102, 241, 0.4); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      background: var(--bg-subtle);
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.clickable-row {
+      cursor: pointer;
+    }
+
+    tr.clickable-row:hover {
+      background: var(--bg-hover);
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 450px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .star-row {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0;
+    }
+
+    .star-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-dim);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .star-btn.active {
+      background: var(--accent-amber-soft);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 200;
+      max-width: 380px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER & DYNAMIC SHIFT BUILDER -->
+    <header class="card">
+      <div class="header-top">
+        <div>
+          <div class="pill-tag">
+            <span class="pulse-dot"></span>
+            Smart Transition Engine • Siklus Dinamis
+          </div>
+          <h1>Protokol Siklus Shift Dinamis</h1>
+          <p id="headerPatternSubtitle" class="subtitle">Malam (22.00–06.00) &rarr; Siang (14.00–22.00) &rarr; Pagi (06.00–14.00) &rarr; Libur</p>
+        </div>
+
+        <div class="header-controls">
+          <div class="clock-box">
+            <div class="clock-label">Waktu Saat Ini</div>
+            <div id="liveClock" class="clock-value">00:00:00</div>
+          </div>
+          <button id="themeToggleBtn" type="button" class="btn btn-icon" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+            ☀️
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Dynamic Shift Builder -->
+      <div id="shiftBuilderContainer" class="builder-panel"></div>
+    </header>
+
+    <!-- NAVIGASI 2 TAB UTAMA -->
+    <nav class="main-tabs" aria-label="Navigasi Utama">
+      <button id="tabChecklistBtn" type="button" class="main-tab-btn active" data-maintab="checklist">
+        ✅ Checklist Harian &amp; Kafein
+      </button>
+      <button id="tabRecapBtn" type="button" class="main-tab-btn" data-maintab="recap">
+        📊 Recap &amp; Evaluasi
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: CHECKLIST HARIAN                                             -->
+    <!-- =================================================================== -->
+    <section id="checklistView">
+      <!-- Kartu Pengingat Batas Kafein & Target Tidur Real-Time -->
+      <div id="caffeineSleepBanner" class="status-banner state-safe"></div>
+
+      <!-- Progress Bar Siklus & Hari -->
+      <div id="checklistProgressBar" class="overall-progress-card"></div>
+
+      <!-- Filter Hari Dinamis (Pill) -->
+      <div id="dayPillsContainer" class="day-pills"></div>
+
+      <!-- Filter Kategori (Chip) -->
+      <div id="categoryChipsContainer" class="category-chips"></div>
+
+      <!-- Kontainer Daftar Checklist -->
+      <div id="checklistItemsContainer"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: RECAP & EVALUASI                                             -->
+    <!-- =================================================================== -->
+    <section id="recapView" class="hidden"></section>
+  </div>
+
+  <!-- MODAL SIMPAN & SELESAIKAN SIKLUS -->
+  <div id="saveCycleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="saveModalTitle" style="font-size:1.05rem; font-weight:800;">Simpan &amp; Selesaikan Siklus</h3>
+        <button id="closeSaveModalBtn" type="button" class="btn" style="padding:4px 9px;">&times;</button>
+      </div>
+
+      <div id="saveModalSummary" style="background:var(--bg-subtle); border:1px solid var(--border-color); border-radius:10px; padding:12px; margin-bottom:14px; font-size:0.8rem;"></div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">
+          Kualitas Tidur &amp; Energi Subjektif (1–5 Bintang)
+        </div>
+        <div id="starRatingRow" class="star-row"></div>
+        <div id="starRatingHint" style="font-size:0.75rem; color:var(--text-muted);"></div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label for="cycleNotesInput" style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+          Catatan Evaluasi Singkat (Opsional)
+        </label>
+        <textarea id="cycleNotesInput" rows="2" style="width:100%;" placeholder="Misal: Pola custom berjalan baik, tidur inti 4,5 jam tetap terjaga..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="cancelSaveModalBtn" type="button" class="btn">Batal</button>
+        <button id="confirmSaveCycleBtn" type="button" class="btn btn-emerald">Simpan &amp; Lanjut Siklus Berikutnya</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h3 id="confirmTitle" style="font-size:1.05rem; font-weight:800; margin-bottom:8px;">Konfirmasi</h3>
+      <p id="confirmMessage" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:18px;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="confirmCancelBtn" type="button" class="btn">Batal</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-danger-outline" style="background:var(--accent-rose); color:#fff;">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. SAFE STORAGE WRAPPER (TRY/CATCH + MEMORY FALLBACK)
+      ===================================================================== */
+      const inMemoryStore = {};
+      const STORAGE_KEY = "protokol_shift_dinamis_v5";
+
+      const SafeStorage = {
+        getItem: function (key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (e) {
+            return Object.prototype.hasOwnProperty.call(inMemoryStore, key) ? inMemoryStore[key] : null;
+          }
+        },
+        setItem: function (key, val) {
+          inMemoryStore[key] = val;
+          try {
+            window.localStorage.setItem(key, val);
+          } catch (e) {
+            // Fallback memori aktif saat sandbox memblokir localStorage
+          }
+        }
+      };
+
+      /* =====================================================================
+         2. KONSTANTA TIPE SHIFT, PRESET UTAMA & KATEGORI
+      ===================================================================== */
+      const SHIFT_TYPES = ["Malam", "Siang", "Pagi", "Libur"];
+
+      const SHIFT_LABELS = {
+        Malam: "Malam (22.00-06.00)",
+        Siang: "Siang (14.00-22.00)",
+        Pagi: "Pagi (06.00-14.00)",
+        Libur: "Libur"
+      };
+
+      const SHIFT_SHORT_HOURS = {
+        Malam: "22.00–06.00",
+        Siang: "14.00–22.00",
+        Pagi: "06.00–14.00",
+        Libur: "Libur / Reset"
+      };
+
+      // Hanya mempertahankan Standar 3-1, Siklus Ganda 6-1, dan Custom (Input Pola Sendiri)
+      const PRESET_PATTERNS = [
+        {
+          id: "std_3_1",
+          name: "Standar 3-1 (M-S-P-L)",
+          days: ["Malam", "Siang", "Pagi", "Libur"],
+          nextStart: "Malam"
+        },
+        {
+          id: "double_6_1",
+          name: "Siklus Ganda 6-1 (M-S-P-M-S-P-L)",
+          days: ["Malam", "Siang", "Pagi", "Malam", "Siang", "Pagi", "Libur"],
+          nextStart: "Malam"
+        }
+      ];
+
+      const CATEGORIES = ["Semua", "Tidur", "Kafein", "Cahaya & Nutrisi", "Pribadi", "Kerja"];
+
+      /* =====================================================================
+         3. STATE APLIKASI DINAMIS & CUSTOM BUILDER
+      ===================================================================== */
+      function getTodayISO() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      let state = {
+        mainTab: "checklist", // "checklist" | "recap"
+        cycleDays: ["Malam", "Siang", "Pagi", "Libur"],
+        nextCycleFirstShift: "Malam",
+        selectedDayIdx: "all",
+        bannerDayIdx: 0,
+        selectedCategory: "Semua",
+        checked: {},
+        theme: "dark",
+        soundEnabled: false,
+        lastSoundAlertKey: "",
+        activeCycleNum: 1,
+        activeStartDate: getTodayISO(),
+        savedCycles: [],
+        recapCycleId: "live",
+        // State khusus panel Custom (Input Pola Sendiri)
+        customPanelOpen: false,
+        customInputText: "M-S-P-M-L",
+        savedCustomPresets: [] // [{ id, name, code, days }]
+      };
+
+      function loadState() {
+        try {
+          const raw = SafeStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              state = Object.assign({}, state, parsed);
+              if (!Array.isArray(state.cycleDays) || state.cycleDays.length === 0) {
+                state.cycleDays = ["Malam", "Siang", "Pagi", "Libur"];
+              }
+              if (!Array.isArray(state.savedCycles)) state.savedCycles = [];
+              if (!Array.isArray(state.savedCustomPresets)) state.savedCustomPresets = [];
+              if (!state.checked || typeof state.checked !== "object") state.checked = {};
+              if (!state.activeStartDate) state.activeStartDate = getTodayISO();
+              if (state.bannerDayIdx >= state.cycleDays.length) state.bannerDayIdx = 0;
+              if (state.selectedDayIdx !== "all" && Number(state.selectedDayIdx) >= state.cycleDays.length) {
+                state.selectedDayIdx = "all";
+              }
+            }
+          }
+        } catch (e) {
+          // Gunakan state default
+        }
+        applyTheme();
+      }
+
+      function saveState() {
+        try {
+          SafeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Abaikan error penyimpanan
+        }
+      }
+
+      function applyTheme() {
+        const btn = document.getElementById("themeToggleBtn");
+        if (state.theme === "light") {
+          document.body.classList.add("light-theme");
+          if (btn) btn.textContent = "🌙";
+        } else {
+          document.body.classList.remove("light-theme");
+          if (btn) btn.textContent = "☀️";
+        }
+      }
+
+      /* =====================================================================
+         4. PARSER INPUT POLA CUSTOM (KODE SINGKAT & KATA PENUH)
+      ===================================================================== */
+      function parseCustomPatternInput(rawText) {
+        if (!rawText || typeof rawText !== "string") {
+          return { days: [], invalidTokens: [], truncated: false };
+        }
+        // Pisahkan berdasarkan tanda hubung, koma, spasi, garis miring, titik koma, atau panah
+        const rawTokens = rawText
+          .replace(/->|→/g, " ")
+          .split(/[\s,\-\/;:|]+/)
+          .map(function (t) { return t.trim(); })
+          .filter(Boolean);
+
+        const parsedDays = [];
+        const invalidTokens = [];
+
+        rawTokens.forEach(function (tok) {
+          const lower = tok.toLowerCase();
+          if (lower === "m" || lower === "malam" || lower === "night" || lower === "n") {
+            parsedDays.push("Malam");
+          } else if (lower === "s" || lower === "siang" || lower === "sore" || lower === "afternoon" || lower === "a") {
+            parsedDays.push("Siang");
+          } else if (lower === "p" || lower === "pagi" || lower === "morning") {
+            parsedDays.push("Pagi");
+          } else if (lower === "l" || lower === "libur" || lower === "off" || lower === "o" || lower === "rest") {
+            parsedDays.push("Libur");
+          } else {
+            invalidTokens.push(tok);
+          }
+        });
+
+        const truncated = parsedDays.length > 14;
+        return {
+          days: parsedDays.slice(0, 14),
+          invalidTokens: invalidTokens,
+          truncated: truncated
+        };
+      }
+
+      function formatDaysAsCode(daysArr) {
+        return daysArr.map(function (d) { return d[0]; }).join("-");
+      }
+
+      /* =====================================================================
+         5. UTILITAS TANGGAL, AUDIO & CLIPBOARD AMAN
+      ===================================================================== */
+      const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+      function parseISO(isoStr) {
+        if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return new Date();
+        const parts = isoStr.split("-").map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function addDays(isoStr, days) {
+        const dt = parseISO(isoStr);
+        dt.setDate(dt.getDate() + days);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const d = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatDynamicRange(startIso, numDays) {
+        const len = Math.max(1, numDays);
+        const endIso = addDays(startIso, len - 1);
+        const s = parseISO(startIso);
+        const e = parseISO(endIso);
+        return `${s.getDate()} ${SHORT_MONTHS[s.getMonth()]} – ${e.getDate()} ${SHORT_MONTHS[e.getMonth()]} ${e.getFullYear()} (${len} Hari)`;
+      }
+
+      function formatShortDate(isoStr) {
+        const d = parseISO(isoStr);
+        return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+      }
+
+      function playSoftChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25].forEach(function (f, idx) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now + idx * 0.16);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.16 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.48);
+          });
+        } catch (e) {
+          // Abaikan jika browser memblokir autoplay audio
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toastBox");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("show");
+        }, 3200);
+      }
+
+      function copyTextSafe(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast("📋 Ringkasan evaluasi berhasil disalin ke clipboard!");
+        } else {
+          showToast("⚠️ Tidak dapat menyalin otomatis pada browser ini.");
+        }
+      }
+
+      /* =====================================================================
+         6. SMART TRANSITION ENGINE (MESIN DETEKSI TRANSISI ANTAR-SHIFT OTOMATIS)
+      ===================================================================== */
+      function computeShiftGapHours(fromShift, toShift) {
+        if (fromShift === "Libur" || toShift === "Libur") return null; // Libur penuh >= 24 jam
+        // Akhir shift hari T: Pagi 14:00 (14), Siang 22:00 (22), Malam 06:00 T+1 (30)
+        // Awal shift hari T+1: Pagi 06:00 (30), Siang 14:00 (38), Malam 22:00 (46)
+        const endHours = { Pagi: 14, Siang: 22, Malam: 30 };
+        const startHoursNextDay = { Pagi: 30, Siang: 38, Malam: 46 };
+        return startHoursNextDay[toShift] - endHours[fromShift];
+      }
+
+      function analyzeCycleStructure(cycleDays, nextCycleFirstShift) {
+        const len = cycleDays.length;
+        let quickReturnCount = 0;
+        let extremeBackToBackCount = 0;
+        let maxConsecutiveWork = 0;
+        let curWorkStreak = 0;
+        let workDaysCount = 0;
+        let offDaysCount = 0;
+
+        for (let i = 0; i < len; i++) {
+          const cur = cycleDays[i];
+          const next = i < len - 1 ? cycleDays[i + 1] : nextCycleFirstShift;
+
+          if (cur === "Libur") {
+            offDaysCount++;
+            curWorkStreak = 0;
+          } else {
+            workDaysCount++;
+            curWorkStreak++;
+            if (curWorkStreak > maxConsecutiveWork) maxConsecutiveWork = curWorkStreak;
+          }
+
+          const gapAfter = computeShiftGapHours(cur, next);
+          if (gapAfter !== null && gapAfter < 11) {
+            quickReturnCount++;
+            if (gapAfter === 0) extremeBackToBackCount++;
+          }
+        }
+
+        const isHighFatigue = quickReturnCount >= 3 || maxConsecutiveWork >= 5 || extremeBackToBackCount > 0;
+
+        return {
+          totalDays: len,
+          workDaysCount: workDaysCount,
+          offDaysCount: offDaysCount,
+          quickReturnCount: quickReturnCount,
+          extremeBackToBackCount: extremeBackToBackCount,
+          maxConsecutiveWork: maxConsecutiveWork,
+          isHighFatigue: isHighFatigue
+        };
+      }
+
+      function buildDayProtocol(dayIdx, cycleDays, nextCycleFirstShift, startDateIso) {
+        const todayShift = cycleDays[dayIdx];
+        const prevShift = dayIdx > 0 ? cycleDays[dayIdx - 1] : "Libur";
+        const nextShift = dayIdx < cycleDays.length - 1 ? cycleDays[dayIdx + 1] : nextCycleFirstShift;
+
+        const gapBefore = computeShiftGapHours(prevShift, todayShift);
+        const gapAfter = computeShiftGapHours(todayShift, nextShift);
+        const isQrBefore = gapBefore !== null && gapBefore < 11;
+        const isQrAfter = gapAfter !== null && gapAfter < 11;
+        const isExtremeAfter = gapAfter === 0;
+        const isExtremeBefore = gapBefore === 0;
+
+        const calendarDateIso = addDays(startDateIso, dayIdx);
+        const calendarDateShort = formatShortDate(calendarDateIso);
+
+        let cutoffLabel = "14.00";
+        let sleepTarget = "";
+        let subtitle = "";
+        let caffeineWindow = { safeStart: 420, cutoff: 840, stopEnd: 1320, crossMidnight: false };
+        const items = [];
+
+        function pushItem(itemKey, time, cat, title, note, flags) {
+          items.push({
+            id: `${dayIdx}_${itemKey}`,
+            itemKey: itemKey,
+            time: time,
+            cat: cat,
+            title: title,
+            note: note,
+            isSleepBlock: !!(flags && flags.sleep),
+            isCaffeineCutoff: !!(flags && flags.caffeine),
+            isPersonal: !!(flags && flags.personal)
+          });
+        }
+
+        /* -------------------------------------------------------------------
+           SKENARIO 1: todayShift === 'Malam' (22.00 – 06.00)
+        ------------------------------------------------------------------- */
+        if (todayShift === "Malam") {
+          cutoffLabel = nextShift === "Pagi" ? "00.00" : "01.00";
+          caffeineWindow = {
+            safeStart: 20 * 60,
+            cutoff: nextShift === "Pagi" ? 0 : 1 * 60,
+            stopEnd: 7 * 60,
+            crossMidnight: true
+          };
+
+          // A. Blok Pagi–Sore Sebelum Berangkat Malam (bergantung pada prevShift)
+          if (prevShift === "Pagi") {
+            // Quick Return 8 jam (14.00 -> 22.00)
+            sleepTarget = "15.00 – 19.30 (Tidur Inti Darurat 4,5 jam / 3 siklus)";
+            subtitle = "Quick Return 8 jam dari Shift Pagi: wajib tidur inti 4,5 jam di kamar gelap sebelum dinas malam";
+
+            pushItem("m_qr_dark", "14.00 – 15.00", "Cahaya & Nutrisi",
+              "Pulang dari Shift Pagi pakai kacamata hitam, makan ringan & tutup tirai blackout",
+              "Memblokir cahaya siang hari agar otak segera memproduksi melatonin untuk tidur sore.", null);
+
+            pushItem("m_qr_sleep", "15.00 – 19.30", "Tidur",
+              "Tidur Inti Darurat (4,5 jam / 3 siklus penuh) di kamar gelap & sejuk",
+              "Jeda Pagi → Malam hanya 8 jam; tidur 3 siklus penuh wajib untuk mencegah microsleep dini hari.", { sleep: true });
+
+            pushItem("m_qr_dinner", "19.30 – 20.30", "Cahaya & Nutrisi",
+              "Bangun, nyalakan lampu terang, mandi sejuk & makan malam utama maks 20.30",
+              "Cahaya terang menghentikan sisa melatonin; makan bergizi sebelum metabolisme melambat tengah malam.", null);
+          } else if (prevShift === "Malam") {
+            // Malam -> Malam (Jeda 16 jam: 06.00 -> 22.00)
+            sleepTarget = "07.00 – 13.00 (Tidur Inti 6 jam) + 17.30 – 19.00 (Power Nap 90 mnt)";
+            subtitle = "Transisi Malam → Malam (Jeda 16 jam): tidur pagi 6 jam & power nap sore 90 menit";
+
+            pushItem("m_mm_dark", "06.00 – 07.00", "Cahaya & Nutrisi",
+              "Pulang pakai kacamata hitam, mandi air hangat & tutup tirai blackout gelap total",
+              "Mempertahankan mode malam otak agar langsung tertidur dalam <15 menit setelah shift malam.", null);
+
+            pushItem("m_mm_sleep1", "07.00 – 13.00", "Tidur",
+              "Tidur Inti Pagi (6 jam / 4 siklus tidur penuh) di kamar gelap & sejuk",
+              "Memulihkan fase deep sleep dan REM sebelum kembali masuk shift malam kedua.", { sleep: true });
+
+            pushItem("m_mm_nap2", "17.30 – 19.00", "Tidur",
+              "Power Nap Sore (90 menit / 1 siklus penuh) sebelum berangkat shift malam",
+              "Menambah cadangan kewaspadaan untuk menghadapi penurunan energi pukul 02.00–05.00.", { sleep: true });
+
+            pushItem("m_mm_dinner", "19.00 – 20.30", "Cahaya & Nutrisi",
+              "Makan malam bergizi (karbohidrat kompleks + protein) maks pukul 20.30",
+              "Mengisi energi utama sebelum sensitivitas insulin turun di tengah malam.", null);
+          } else {
+            // Dari Libur atau Siang (Jeda panjang sebelum Shift Malam)
+            sleepTarget = "14.00 – 16.00 (Tidur Siang Profilaksis 90–120 mnt)";
+            subtitle = "Persiapan Shift Malam: tabung tidur siang profilaksis & kunci batas kafein pukul 01.00";
+
+            pushItem("m_sun", "06.30 – 08.00", "Cahaya & Nutrisi",
+              "Bangun alami, minum 500 ml air & berjemur matahari pagi 15 menit",
+              "Cahaya pagi memicu kortisol alami dan mengunci ritme sirkadian sebelum begadang.", null);
+
+            pushItem("m_gold1", "08.30 – 11.30", "Pribadi",
+              "Jendela Emas 1: Olahraga intensitas sedang–berat atau belajar mendalam",
+              "Kapasitas kognitif dan cadangan tidur berada di titik optimal sebelum memasuki rotasi malam.", { personal: true });
+
+            pushItem("m_lunch", "12.00 – 13.30", "Pribadi",
+              "Makan siang bergizi seimbang & selesaikan urusan rumah tangga ringan",
+              "Mengisi cadangan energi utama sebelum tidur siang profilaksis.", { personal: true });
+
+            pushItem("m_nap", "14.00 – 16.00", "Tidur",
+              "Tidur Siang Profilaksis (90–120 menit / 1 siklus penuh) di kamar gelap",
+              "Riset kronobiologi membuktikan tidur 90 menit sebelum shift malam menstabilkan kewaspadaan dini hari.", { sleep: true });
+
+            pushItem("m_dinner", "16.30 – 20.00", "Pribadi",
+              "Mandi & makan malam utama (karbohidrat kompleks + protein) maks 20.00",
+              "Batas makan besar sebelum sensitivitas insulin turun drastis pada tengah malam.", { personal: true });
+          }
+
+          // B. Item inti selama Shift Malam (22.00 – 06.00)
+          pushItem("m_caf1", "21.30", "Kafein",
+            "Minum kopi/kafein pertama (20–30 menit sebelum shift malam dimulai)",
+            "Memberi waktu kafein mencapai puncak di reseptor otak tepat pukul 22.00.", null);
+
+          pushItem("m_work1", "22.00 – 01.00", "Kerja",
+            "Kerjakan tugas dengan tingkat ketelitian & analisis tertinggi di awal shift",
+            "Memanfaatkan kombinasi cadangan tidur dan efek puncak kafein.", null);
+
+          pushItem("m_caf_stop", cutoffLabel, "Kafein",
+            `BATAS KERAS KAFEIN pukul ${cutoffLabel} — Hentikan kopi, teh & minuman berenergi`,
+            nextShift === "Pagi"
+              ? "PERINGATAN EKSTREM: Besok langsung Shift Pagi (jeda 0 jam). Hentikan kafein total lebih awal!"
+              : "Minimal 6 jam sebelum tidur pagi pukul 07.00 agar fase deep sleep tidak terganggu.",
+            { caffeine: true });
+
+          pushItem("m_snack", "01.30 – 03.00", "Cahaya & Nutrisi",
+            "Camilan ringan tinggi protein (telur rebus/kacang/yogurt) tanpa nasi/gorengan",
+            "Sensitivitas insulin turun di dini hari; hindari gula dan lemak berat pemicu kantuk.", null);
+
+          pushItem("m_light_work", "03.00 – 06.00", "Cahaya & Nutrisi",
+            nextShift === "Pagi"
+              ? "PERINGATAN BACK-TO-BACK (0 JAM): Malam (06.00) langsung sambung Pagi (06.00) — wajib hidrasi & rotasi istirahat mikro"
+              : "Jaga pencahayaan ruang kerja tetap terang & perbanyak minum air putih hingga pulang",
+            "Cahaya terang menekan melatonin sementara hingga serah terima shift pagi.", null);
+        }
+
+        /* -------------------------------------------------------------------
+           SKENARIO 2: todayShift === 'Siang' (14.00 – 22.00)
+        ------------------------------------------------------------------- */
+        else if (todayShift === "Siang") {
+          cutoffLabel = nextShift === "Pagi" ? "15.00" : "16.00";
+          const cutoffMin = nextShift === "Pagi" ? 15 * 60 : 16 * 60;
+          const stopEndMin = nextShift === "Pagi" ? 23 * 60 : 23 * 60 + 30;
+          caffeineWindow = {
+            safeStart: prevShift === "Malam" ? 11 * 60 + 30 : 7 * 60 + 30,
+            cutoff: cutoffMin,
+            stopEnd: stopEndMin,
+            crossMidnight: false
+          };
+
+          if (prevShift === "Malam") {
+            // Quick Return 8 jam (06.00 -> 14.00)
+            sleepTarget = "07.00 – 11.30 (Tidur Inti 1: 4,5 jam / 3 siklus penuh)";
+            subtitle = `Quick Return 8 jam dari Shift Malam • Batas keras kafein pukul ${cutoffLabel}`;
+
+            pushItem("s_sunglass", "06.00 – 07.00", "Cahaya & Nutrisi",
+              "Wajib pakai kacamata hitam (sunglasses) selama perjalanan pulang",
+              "Memblokir sinar matahari pagi agar otak tidak menghentikan sekresi melatonin.", null);
+
+            pushItem("s_blackout", "06.45", "Tidur",
+              "Bilas air hangat, tutup tirai blackout gelap total, DND & earplugs",
+              "Mandi air hangat mempercepat penurunan suhu inti tubuh untuk memicu kantuk.", null);
+
+            pushItem("s_core1", "07.00 – 11.30", "Tidur",
+              "Tidur Inti 1 (Core Sleep 1 — 4,5 jam / 3 siklus tidur penuh)",
+              "Kelipatan 90 menit mencegah bangun di tengah deep sleep dan meminimalkan sleep inertia.", { sleep: true });
+
+            pushItem("s_wake_bright", "11.30 – 13.15", "Cahaya & Nutrisi",
+              "Buka tirai/lampu terang segera setelah bangun, mandi sejuk & makan siang",
+              "Cahaya terang menghentikan sisa melatonin; pertahankan mode hemat energi sebelum kerja.", null);
+          } else {
+            // Jeda Normal 16–24 jam (dari Siang, Pagi, atau Libur)
+            sleepTarget = "23.30 – 07.30 (Tidur Malam Penuh 7,5–8 jam)";
+            subtitle = `Jeda normal 16–24 jam sebelum Shift Siang • Batas keras kafein pukul ${cutoffLabel}`;
+
+            pushItem("s_fullsleep", "23.30 – 07.30", "Tidur",
+              "Tidur Malam Penuh (7,5–8 jam / 5 siklus) di jendela biologis malam",
+              "Jeda menuju shift siang cukup panjang untuk pemulihan penuh tanpa perlu tidur terbagi.", { sleep: true });
+
+            pushItem("s_morning_sun", "07.30 – 09.00", "Cahaya & Nutrisi",
+              "Bangun segar, berjemur matahari pagi 15 menit & sarapan tinggi protein",
+              "Menjaga kestabilan ritme sirkadian sebelum memulai aktivitas pagi.", null);
+
+            pushItem("s_morning_act", "09.00 – 12.00", "Pribadi",
+              "Aktivitas Pribadi Pagi: Olahraga ringan–sedang, membaca, atau urusan rumah tangga",
+              "Manfaatkan waktu pagi yang panjang sebelum berangkat kerja pukul 14.00.", { personal: true });
+          }
+
+          // Item inti selama Shift Siang & kepulangan
+          pushItem("s_caf_stop", `14.00 – ${cutoffLabel}`, "Kafein",
+            `BATAS KERAS KAFEIN pukul ${cutoffLabel} — Hentikan semua asupan kafein`,
+            nextShift === "Pagi"
+              ? "Besok masuk Shift Pagi (jeda 8 jam); kafein harus berhenti pukul 15.00 agar tertidur pukul 23.00."
+              : "Memberi jarak 7,5–8 jam sebelum tidur malam agar struktur tidur tetap dalam.",
+            { caffeine: true });
+
+          pushItem("s_work_prio", "14.00 – 17.30", "Kerja",
+            "Selesaikan tugas prioritas & koordinasi utama di awal shift sore",
+            "Memanfaatkan fase pemulihan sore sebelum kewaspadaan menurun pada malam hari.", null);
+
+          pushItem("s_dinner", "18.00 – 19.00", "Cahaya & Nutrisi",
+            "Makan malam utama saat jam istirahat shift siang",
+            "Memberi jeda 4 jam sebelum tidur malam agar pencernaan tidak mengganggu tidur.", null);
+
+          pushItem("s_dim_screen", "20.00 – 22.00", "Cahaya & Nutrisi",
+            nextShift === "Pagi"
+              ? "Kurangi paparan cahaya biru layar berlebih menjelang pulang (persiapan Quick Return Pagi)"
+              : "Kurangi cahaya biru layar menjelang akhir shift untuk transisi rileks pulang",
+            "Menyiapkan sekresi melatonin alami agar cepat terlelap sesampainya di rumah.", null);
+        }
+
+        /* -------------------------------------------------------------------
+           SKENARIO 3: todayShift === 'Pagi' (06.00 – 14.00)
+        ------------------------------------------------------------------- */
+        else if (todayShift === "Pagi") {
+          if (nextShift === "Malam") {
+            cutoffLabel = "08.30";
+            sleepTarget = prevShift === "Siang"
+              ? "23.00 – 04.45 (5,5 jam) + 15.00 – 19.30 (Tidur Inti Darurat 4,5 jam)"
+              : "22.00 – 05.00 (7 jam) + 15.00 – 19.30 (Tidur Inti Darurat 4,5 jam)";
+            subtitle = "Perhatian: Malam ini langsung masuk Shift Malam (Quick Return 8 jam) • Batas kafein 08.30";
+          } else if (nextShift === "Libur" || nextShift === "Siang") {
+            cutoffLabel = nextShift === "Libur" ? "09.30" : "13.30";
+            sleepTarget = prevShift === "Siang"
+              ? "23.00 – 04.45 (5,5 jam) + 15.00 – 16.30 (Recovery Nap 90 mnt)"
+              : "22.00 – 05.00 (7 jam) + 15.00 – 16.30 (Recovery Nap 90 mnt opsional)";
+            subtitle = `Shift Pagi menuju ${nextShift} (Jeda ${gapAfter !== null ? gapAfter + " jam" : "24–32 jam"}) • Batas kafein ${cutoffLabel}`;
+          } else {
+            cutoffLabel = "13.30";
+            sleepTarget = prevShift === "Siang"
+              ? "23.00 – 04.45 (5,5–6 jam) • Malam lanjut tidur penuh 22.00"
+              : "22.00 – 05.00 (Tidur Malam Teratur 7 jam)";
+            subtitle = `Shift Pagi menuju Shift Pagi (Jeda 16 jam) • Batas keras kafein pukul 13.30`;
+          }
+
+          const pCutParts = cutoffLabel.split(".");
+          caffeineWindow = {
+            safeStart: 5 * 60,
+            cutoff: Number(pCutParts[0]) * 60 + Number(pCutParts[1]),
+            stopEnd: nextShift === "Malam" ? 19 * 60 + 30 : 22 * 60,
+            crossMidnight: false
+          };
+
+          if (prevShift === "Siang") {
+            // Quick Return 8 jam (22.00 -> 06.00)
+            pushItem("p_qr_night", "22.00 – 23.00", "Tidur",
+              "(Malam Sebelumnya) Pulang suasana redup, tanpa makan berat & tanpa buka HP",
+              "Menghindari stimulasi layar biru agar tertidur dalam waktu kurang dari 15 menit.", null);
+
+            pushItem("p_core2", "23.00 – 04.45", "Tidur",
+              "Tidur Inti 2 (Core Sleep 2 — 5,5–6 jam) di jendela biologis malam",
+              "Tidur di jam alami malam menghasilkan struktur deep sleep paling padat.", { sleep: true });
+          } else if (prevShift === "Malam") {
+            // Back-to-back 0 jam ekstrem
+            pushItem("p_ext_warn", "05.45 – 06.00", "Cahaya & Nutrisi",
+              "PERINGATAN EKSTREM BACK-TO-BACK (0 JAM): Cuci muka air dingin, hidrasi 500 ml & sarapan protein",
+              "Transisi Malam → Pagi tanpa jeda memiliki risiko microsleep tertinggi. Wajib sistem buddy check.", null);
+          } else {
+            pushItem("p_norm_sleep", "22.00 – 05.00", "Tidur",
+              "Tidur Malam Teratur (7 jam) sebelum dinas pagi",
+              "Menjaga konsistensi fase tidur dalam di paruh pertama malam.", { sleep: true });
+          }
+
+          pushItem("p_hydrate", "04.45 – 06.00", "Cahaya & Nutrisi",
+            "Minum 500 ml air putih, mandi & sarapan ringan (telur/oat/roti gandum)",
+            "Menghidrasi tubuh dan menstabilkan gula darah sebelum dinas pagi.", null);
+
+          pushItem("p_caf_stop", `06.00 – ${cutoffLabel}`, "Kafein",
+            `Kopi pagi & BATAS KERAS KAFEIN pukul ${cutoffLabel}; kerjakan tugas terberat`,
+            nextShift === "Malam"
+              ? "Batas 08.30 wajib agar Anda bisa tidur inti darurat 4,5 jam pada pukul 15.00 sebelum shift malam."
+              : nextShift === "Libur"
+                ? "Batas 09.30 memberi jarak 5,5 jam sebelum Recovery Nap 90 menit pukul 15.00."
+                : "Menjaga reseptor adenosin bersih menjelang tidur malam.",
+            { caffeine: true });
+
+          pushItem("p_lunch_admin", "11.30 – 14.00", "Kerja",
+            "Makan siang, selesaikan tugas administratif ringan & serah terima shift",
+            "Kewaspadaan turun setelah tengah hari; fokus pada ketelitian serah terima.", null);
+
+          // Pasca Shift Pagi menyesuaikan nextShift
+          if (nextShift === "Malam") {
+            pushItem("p_to_m_prep", "14.00 – 15.00", "Cahaya & Nutrisi",
+              "Pulang pakai kacamata hitam, makan buah/protein ringan & tutup tirai blackout",
+              "Menyiapkan transisi cepat karena pukul 22.00 malam ini kembali masuk Shift Malam.", null);
+
+            pushItem("p_to_m_sleep", "15.00 – 19.30", "Tidur",
+              "Tidur Inti Darurat (4,5 jam / 3 siklus penuh) di kamar gelap sebelum Shift Malam",
+              "Wajib diamankan untuk memutus akumulasi utang tidur pada siklus ganda.", { sleep: true });
+          } else if (nextShift === "Libur" || nextShift === "Siang") {
+            pushItem("p_snack_home", "14.00 – 15.00", "Cahaya & Nutrisi",
+              "Pulang kerja & konsumsi camilan buah ringan jika lapar",
+              "Menghindari makan berat tepat sebelum tidur pemulihan sore.", null);
+
+            pushItem("p_rec_nap", "15.00 – 16.30", "Tidur",
+              "Tidur Pemulihan (Recovery Nap 90 mnt); wajib bangun maksimal 16.30",
+              "Memangkas utang tidur segera tanpa menghabiskan dorongan tidur untuk malam hari.", { sleep: true });
+
+            pushItem("p_walk_eve", "16.30 – 20.30", "Pribadi",
+              "Jalan santai sore 20–30 mnt, urusan rumah ringan & makan malam 19.00",
+              "Cahaya senja memberi sinyal transisi malam; hindari olahraga berat jika utang tidur masih tinggi.", { personal: true });
+
+            pushItem("p_winddown", "21.00 – 22.00", "Tidur",
+              "Wind-down lampu redup tanpa layar & mulai tidur malam pukul 22.00",
+              "Memulai fase reset sirkadian untuk pemulihan total.", null);
+          } else {
+            pushItem("p_aft_sport", "16.00 – 18.00", "Pribadi",
+              "Olahraga Utama / Aktivitas Pribadi Sore saat suhu tubuh inti di puncak",
+              "Jeda 16 jam menuju shift pagi esok cukup untuk aktivitas pribadi & tidur malam teratur.", { personal: true });
+
+            pushItem("p_eve_sleep", "21.00 – 22.30", "Tidur",
+              "Makan malam maks 19.30, wind-down lampu redup & tidur malam 22.00–22.30",
+              "Menjaga kualitas tidur malam penuh sebelum dinas esok hari.", null);
+          }
+        }
+
+        /* -------------------------------------------------------------------
+           SKENARIO 4: todayShift === 'Libur'
+        ------------------------------------------------------------------- */
+        else {
+          cutoffLabel = nextShift === "Malam" ? "13.00" : "14.00";
+          sleepTarget = prevShift === "Malam"
+            ? "07.00 – 11.30 (Tidur Pemulihan Pagi 4,5 jam) + 22.00 – 06.30 (Tidur Reset Malam)"
+            : "22.00 – 06.30 (Tidur Reset Sirkadian: 8–8,5 jam)";
+          subtitle = nextShift === "Malam"
+            ? "Hari Libur & Reset Sirkadian • Batas kafein 13.00 (besok mulai Shift Malam)"
+            : "Hari Libur Penuh & Reset Sirkadian • Batas kafein normal pukul 14.00";
+
+          caffeineWindow = {
+            safeStart: 6 * 60 + 30,
+            cutoff: nextShift === "Malam" ? 13 * 60 : 14 * 60,
+            stopEnd: 22 * 60 + 30,
+            crossMidnight: false
+          };
+
+          if (prevShift === "Malam") {
+            pushItem("l_from_m_sleep", "07.00 – 11.30", "Tidur",
+              "Tidur Pemulihan Pagi (4,5 jam) sepulang Shift Malam dengan tirai blackout",
+              "Melunasi utang tidur pasca shift malam sebelum beraktivitas di siang hari.", { sleep: true });
+          } else {
+            pushItem("l_reset_sleep", "22.00 – 06.30", "Tidur",
+              "Tidur Reset Sirkadian (8–8,5 jam) tanpa interupsi untuk lunasi utang tidur",
+              "Memulihkan sistem imun, konsolidasi memori, dan menyeimbangkan hormon stres.", { sleep: true });
+          }
+
+          pushItem("l_sun_caf", `06.30 – ${cutoffLabel}`, "Kafein",
+            `Berjemur matahari pagi 15–20 mnt, sarapan lengkap & BATAS KAFEIN pukul ${cutoffLabel}`,
+            "Cahaya matahari pagi menyetel ulang jam biologis sepenuhnya ke ritme normal.", { caffeine: true });
+
+          pushItem("l_gold2", "08.30 – 11.30", "Pribadi",
+            "Jendela Emas 2: Membaca buku, belajar mandiri, atau proyek pribadi",
+            "Kapasitas kognitif kembali ke titik puncak setelah tidur pemulihan 8+ jam.", { personal: true });
+
+          pushItem("l_social", "12.00 – 15.30", "Pribadi",
+            "Makan siang, urusan rumah tangga, belanja & waktu keluarga",
+            "Memanfaatkan fase lembah siang untuk aktivitas sosial dan domestik.", { personal: true });
+
+          pushItem("l_sport", "16.00 – 18.00", "Pribadi",
+            "Olahraga Utama: Latihan kekuatan, lari, atau intensitas sedang–berat",
+            "Suhu tubuh inti dan kekuatan otot berada pada titik tertinggi di sore hari.", { personal: true });
+
+          pushItem("l_prep_night", "18.30 – 22.30", "Tidur",
+            nextShift === "Malam"
+              ? "Makan malam, siapkan perlengkapan & tidur 22.30–23.00 (persiapan Shift Malam besok)"
+              : "Makan malam, waktu santai & tidur malam teratur pukul 22.00",
+            "Menutup hari libur dengan tidur malam penuh sebelum memasuki siklus kerja berikutnya.", null);
+        }
+
+        return {
+          dayIdx: dayIdx,
+          dayNum: dayIdx + 1,
+          shortLabel: `Hari ${dayIdx + 1} (${todayShift})`,
+          title: `Hari ${dayIdx + 1}: ${todayShift === "Libur" ? "Hari Libur & Reset Sirkadian" : "Shift " + todayShift}`,
+          todayShift: todayShift,
+          prevShift: prevShift,
+          nextShift: nextShift,
+          shiftHours: SHIFT_SHORT_HOURS[todayShift],
+          calendarDateIso: calendarDateIso,
+          calendarDateShort: calendarDateShort,
+          gapBefore: gapBefore,
+          gapAfter: gapAfter,
+          isQrBefore: isQrBefore,
+          isQrAfter: isQrAfter,
+          isExtremeBefore: isExtremeBefore,
+          isExtremeAfter: isExtremeAfter,
+          hasAnyQr: isQrBefore || isQrAfter,
+          hasAnyExtreme: isExtremeBefore || isExtremeAfter,
+          cutoffLabel: cutoffLabel,
+          sleepTarget: sleepTarget,
+          subtitle: subtitle,
+          caffeineWindow: caffeineWindow,
+          items: items
+        };
+      }
+
+      function generateCycleProtocols(cycleDays, nextCycleFirstShift, startDateIso) {
+        return cycleDays.map(function (_, idx) {
+          return buildDayProtocol(idx, cycleDays, nextCycleFirstShift, startDateIso);
+        });
+      }
+
+      /* =====================================================================
+         7. PERHITUNGAN METRIK DINAMIS & STATUS KAFEIN REAL-TIME
+      ===================================================================== */
+      function computeDynamicMetrics(cycleDays, nextCycleFirstShift, startDateIso, checkedMap) {
+        const protocols = generateCycleProtocols(cycleDays, nextCycleFirstShift, startDateIso);
+        const struct = analyzeCycleStructure(cycleDays, nextCycleFirstShift);
+
+        let totalItems = 0;
+        let totalDone = 0;
+        let sleepBlocksTotal = 0;
+        let sleepBlocksDone = 0;
+        let caffeineTotal = 0;
+        let caffeineDone = 0;
+        let personalTotal = 0;
+        let personalDone = 0;
+
+        const pillarStats = {
+          "Tidur": { done: 0, total: 0, pct: 0 },
+          "Kafein": { done: 0, total: 0, pct: 0 },
+          "Cahaya & Nutrisi": { done: 0, total: 0, pct: 0 },
+          "Pribadi": { done: 0, total: 0, pct: 0 },
+          "Kerja": { done: 0, total: 0, pct: 0 }
+        };
+
+        const dayStats = protocols.map(function (p) {
+          let dDone = 0;
+          p.items.forEach(function (item) {
+            const isDone = !!checkedMap[item.id];
+            totalItems++;
+            if (isDone) {
+              totalDone++;
+              dDone++;
+            }
+
+            if (item.isSleepBlock) {
+              sleepBlocksTotal++;
+              if (isDone) sleepBlocksDone++;
+            }
+            if (item.isCaffeineCutoff) {
+              caffeineTotal++;
+              if (isDone) caffeineDone++;
+            }
+            if (item.isPersonal) {
+              personalTotal++;
+              if (isDone) personalDone++;
+            }
+
+            if (pillarStats[item.cat]) {
+              pillarStats[item.cat].total++;
+              if (isDone) pillarStats[item.cat].done++;
+            }
+          });
+
+          return {
+            dayIdx: p.dayIdx,
+            shortLabel: p.shortLabel,
+            todayShift: p.todayShift,
+            hasAnyQr: p.hasAnyQr,
+            done: dDone,
+            total: p.items.length,
+            pct: p.items.length > 0 ? Math.round((dDone / p.items.length) * 100) : 0
+          };
+        });
+
+        Object.keys(pillarStats).forEach(function (cat) {
+          const st = pillarStats[cat];
+          st.pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+        });
+
+        const totalPct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
+
+        return {
+          struct: struct,
+          totalDone: totalDone,
+          totalItems: totalItems,
+          totalPct: totalPct,
+          sleepBlocksDone: sleepBlocksDone,
+          sleepBlocksTotal: Math.max(1, sleepBlocksTotal),
+          caffeineDaysDone: caffeineDone,
+          caffeineDaysTotal: Math.max(1, caffeineTotal),
+          personalDone: personalDone,
+          personalTotal: Math.max(1, personalTotal),
+          dayStats: dayStats,
+          pillarStats: pillarStats
+        };
+      }
+
+      function evaluateCaffeineStatus(dayProto, now) {
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const nowSec = now.getSeconds();
+        const rule = dayProto.caffeineWindow;
+
+        let stateType = "safe";
+        let minsRemaining = 0;
+
+        if (rule.crossMidnight) {
+          if (nowMin >= rule.cutoff && nowMin < rule.stopEnd) {
+            stateType = "stop";
+          } else if (nowMin >= rule.safeStart) {
+            minsRemaining = (24 * 60 - nowMin) + rule.cutoff;
+            stateType = minsRemaining <= 45 ? "warn" : "safe";
+          } else if (nowMin < rule.cutoff) {
+            minsRemaining = rule.cutoff - nowMin;
+            stateType = minsRemaining <= 45 ? "warn" : "safe";
+          } else {
+            minsRemaining = (rule.safeStart - nowMin) + 300;
+            stateType = "safe";
+          }
+        } else {
+          if (nowMin >= rule.cutoff && nowMin < rule.stopEnd) {
+            stateType = "stop";
+          } else if (nowMin < rule.cutoff) {
+            minsRemaining = rule.cutoff - nowMin;
+            stateType = minsRemaining <= 45 ? "warn" : "safe";
+          } else {
+            stateType = "stop";
+          }
+        }
+
+        let countdownStr = "";
+        if (stateType !== "stop") {
+          const totalSecLeft = Math.max(0, minsRemaining * 60 - nowSec);
+          const h = Math.floor(totalSecLeft / 3600);
+          const m = Math.floor((totalSecLeft % 3600) / 60);
+          const s = totalSecLeft % 60;
+          countdownStr = `${String(h).padStart(2, "0")}j ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}d`;
+        }
+
+        return { stateType: stateType, countdownStr: countdownStr };
+      }
+
+      /* =====================================================================
+         8. RENDER DYNAMIC SHIFT BUILDER & CUSTOM PATTERN PANEL
+      ===================================================================== */
+      function renderCustomPreviewContent() {
+        const previewEl = document.getElementById("customPreviewContainer");
+        if (!previewEl) return;
+
+        const parsed = parseCustomPatternInput(state.customInputText);
+        if (parsed.days.length === 0) {
+          previewEl.innerHTML = `
+            <div style="font-size:0.75rem; color:var(--text-muted);">
+              Ketik kode urutan shift di atas (mis. <strong>M-S-P-M-L</strong> atau <strong>Malam, Siang, Pagi, Libur</strong>) atau gunakan tombol klik cepat.
+            </div>
+          `;
+          return;
+        }
+
+        const previewStruct = analyzeCycleStructure(parsed.days, parsed.days[0]);
+        const chipsHtml = parsed.days.map(function (d, idx) {
+          return `<span class="prev-chip shift-${d}">H${idx + 1}: ${d}</span>`;
+        }).join("");
+
+        const warnInvalid = parsed.invalidTokens.length > 0
+          ? `<div style="font-size:0.71rem; color:var(--accent-rose); margin-top:5px;">⚠️ Kode tidak dikenali diabaikan: <strong>${parsed.invalidTokens.join(", ")}</strong> (gunakan M/Malam, S/Siang, P/Pagi, L/Libur)</div>`
+          : "";
+
+        const warnTrunc = parsed.truncated
+          ? `<div style="font-size:0.71rem; color:var(--accent-amber); margin-top:4px;">ℹ️ Maksimal 14 hari per siklus (otomatis dipotong ke 14 hari pertama).</div>`
+          : "";
+
+        previewEl.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem; font-weight:700;">
+            <span>Preview Terbaca: <strong style="color:var(--accent-indigo);">${parsed.days.length} Hari</strong> (${previewStruct.workDaysCount} Kerja / ${previewStruct.offDaysCount} Libur)</span>
+            <span style="font-family:var(--font-mono); color:${previewStruct.quickReturnCount >= 3 ? "var(--accent-rose)" : "var(--accent-amber)"};">
+              Deteksi Transisi: ${previewStruct.quickReturnCount}x Quick Return
+            </span>
+          </div>
+          <div class="preview-chips">${chipsHtml}</div>
+          ${warnInvalid}
+          ${warnTrunc}
+        `;
+      }
+
+      function renderShiftBuilder() {
+        const container = document.getElementById("shiftBuilderContainer");
+        const protocols = generateCycleProtocols(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate);
+        const struct = analyzeCycleStructure(state.cycleDays, state.nextCycleFirstShift);
+
+        // Update subtitle header
+        const flowText = state.cycleDays.map(function (s) {
+          return s === "Libur" ? "Libur" : `${s} (${SHIFT_SHORT_HOURS[s]})`;
+        }).join(" → ");
+        document.getElementById("headerPatternSubtitle").textContent = flowText;
+
+        // Cek preset aktif (Standar 3-1, Siklus Ganda 6-1, atau Custom)
+        const currentSig = state.cycleDays.join("-");
+        const matchedBuiltin = PRESET_PATTERNS.find(function (p) { return p.days.join("-") === currentSig; });
+
+        const builtinPresetsHtml = PRESET_PATTERNS.map(function (p) {
+          const isMatch = !state.customPanelOpen && matchedBuiltin && matchedBuiltin.id === p.id;
+          return `<button type="button" class="btn btn-preset ${isMatch ? "active" : ""}" data-presetid="${p.id}">${p.name}</button>`;
+        }).join("");
+
+        const isCustomActive = state.customPanelOpen || !matchedBuiltin;
+        const customBtnHtml = `
+          <button type="button" id="toggleCustomPresetBtn" class="btn btn-preset btn-preset-custom ${isCustomActive ? "active" : ""}">
+            ✏️ Custom (Input Pola Sendiri)
+          </button>
+        `;
+
+        // Panel Custom (Input Pola Sendiri) jika terbuka
+        let customPanelHtml = "";
+        if (state.customPanelOpen) {
+          const savedCustomHtml = state.savedCustomPresets.length > 0
+            ? `
+              <div class="saved-custom-presets">
+                <span style="font-size:0.71rem; font-weight:800; color:var(--text-muted);">Preset Custom Tersimpan:</span>
+                ${state.savedCustomPresets.map(function (cp) {
+                  return `
+                    <span class="saved-preset-pill">
+                      <button type="button" class="saved-preset-apply" data-applysavedcustom="${cp.id}" title="Terapkan pola ${cp.code}">
+                        ${cp.name} (${cp.days.length}h)
+                      </button>
+                      <button type="button" class="saved-preset-del" data-delsavedcustom="${cp.id}" title="Hapus preset">&times;</button>
+                    </span>
+                  `;
+                }).join("")}
+              </div>
+            `
+            : "";
+
+          customPanelHtml = `
+            <div class="custom-builder-box">
+              <div class="custom-box-header">
+                <div>
+                  <div style="font-size:0.84rem; font-weight:800; color:var(--accent-purple);">✏️ Penyusun Pola Jadwal Shift Custom</div>
+                  <div style="font-size:0.74rem; color:var(--text-muted);">Ketik kode singkat (<strong>M</strong>=Malam, <strong>S</strong>=Siang, <strong>P</strong>=Pagi, <strong>L</strong>=Libur) atau kata penuh, atau susun dengan tombol klik cepat.</div>
+                </div>
+                <button type="button" id="closeCustomPanelBtn" class="btn" style="padding:4px 9px; font-size:0.74rem;">Tutup Panel</button>
+              </div>
+
+              <div class="custom-input-row">
+                <input id="customPatternTextInput" type="text" class="custom-text-input"
+                  value="${state.customInputText.replace(/"/g, "&quot;")}"
+                  placeholder="Contoh: M-S-P-M-L atau Malam, Siang, Pagi, Libur" />
+                <button type="button" id="applyCustomPatternBtn" class="btn btn-primary">
+                  ✅ Terapkan Pola Custom
+                </button>
+                <button type="button" id="saveCustomPresetBtn" class="btn">
+                  💾 Simpan ke Preset
+                </button>
+              </div>
+
+              <div class="quick-tap-row">
+                <span style="font-size:0.71rem; font-weight:800; color:var(--text-muted);">Susun Cepat:</span>
+                <button type="button" class="tap-btn tap-Malam" data-quickappend="M">+ Malam</button>
+                <button type="button" class="tap-btn tap-Siang" data-quickappend="S">+ Siang</button>
+                <button type="button" class="tap-btn tap-Pagi" data-quickappend="P">+ Pagi</button>
+                <button type="button" class="tap-btn tap-Libur" data-quickappend="L">+ Libur</button>
+                <button type="button" class="tap-btn" id="quickBackspaceBtn">⌫ Hapus Terakhir</button>
+                <button type="button" class="tap-btn" id="quickClearBtn">Kosongkan</button>
+              </div>
+
+              <div id="customPreviewContainer" class="custom-preview-strip"></div>
+
+              ${savedCustomHtml}
+            </div>
+          `;
+        }
+
+        // Kartu per Hari dalam Builder
+        const daysCardsHtml = protocols.map(function (p) {
+          const optionsHtml = SHIFT_TYPES.map(function (st) {
+            return `<option value="${st}" ${p.todayShift === st ? "selected" : ""}>${SHIFT_LABELS[st]}</option>`;
+          }).join("");
+
+          let gapInfoHtml = `<span class="normal-mini-tag">✓ Jeda Normal ${p.gapAfter !== null ? p.gapAfter + " Jam" : "Libur"}</span>`;
+          if (p.isExtremeBefore || p.isExtremeAfter) {
+            gapInfoHtml = `<span class="extreme-mini-tag">🚨 Back-to-Back 0 Jam!</span>`;
+          } else if (p.isQrBefore || p.isQrAfter) {
+            const labels = [];
+            if (p.isQrBefore) labels.push(`Masuk QR ${p.gapBefore}j`);
+            if (p.isQrAfter) labels.push(`Quick Return ${p.gapAfter}j`);
+            gapInfoHtml = `<span class="qr-mini-tag">⚡ ${labels.join(" • ")}</span>`;
+          }
+
+          return `
+            <div class="builder-day-card shift-${p.todayShift} ${p.hasAnyExtreme ? "has-extreme" : p.hasAnyQr ? "has-qr" : ""}">
+              <div class="builder-day-head">
+                <div>
+                  <span class="builder-day-num">Hari ${p.dayNum}</span>
+                  <span class="builder-day-date" style="margin-left:5px;">${p.calendarDateShort}</span>
+                </div>
+                ${
+                  state.cycleDays.length > 1
+                    ? `<button type="button" class="del-day-btn" data-removeday="${p.dayIdx}" title="Hapus Hari ${p.dayNum}">&times;</button>`
+                    : ""
+                }
+              </div>
+              <select class="shift-select" data-changeshift="${p.dayIdx}" aria-label="Pilih shift Hari ${p.dayNum}">
+                ${optionsHtml}
+              </select>
+              <div>${gapInfoHtml}</div>
+            </div>
+          `;
+        }).join("");
+
+        const nextShiftOptions = SHIFT_TYPES.map(function (st) {
+          return `<option value="${st}" ${state.nextCycleFirstShift === st ? "selected" : ""}>${st}</option>`;
+        }).join("");
+
+        const fatigueBannerHtml = struct.isHighFatigue
+          ? `
+            <div class="fatigue-banner">
+              <div style="font-size:1.15rem; line-height:1.2;">⚠️</div>
+              <div>
+                <div style="font-weight:800; color:var(--accent-rose);">Peringatan Risiko Kelelahan Akut Tinggi (${struct.quickReturnCount}x Quick Return • ${struct.maxConsecutiveWork} Hari Kerja Berturut-turut)</div>
+                <div style="color:var(--text-main); opacity:0.92; margin-top:2px;">
+                  Siklus ini melampaui batas aman istirahat harian/mingguan (standar ILO/EU minimal 11 jam antar-shift). <strong>Rekomendasi Riset:</strong> Tunda olahraga intensitas berat selama hari kerja beruntun, wajib pakai kacamata hitam sepulang malam, dan amankan seluruh blok Tidur Inti 90 menit.
+                </div>
+              </div>
+            </div>
+          `
+          : "";
+
+        container.innerHTML = `
+          <div class="builder-top-bar">
+            <div class="cycle-meta">
+              <span class="cycle-badge">Siklus #${state.activeCycleNum}</span>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.76rem; font-weight:700; color:var(--text-muted);">
+                <span>Mulai Hari 1:</span>
+                <input id="cycleStartDateInput" type="date" value="${state.activeStartDate}" />
+              </label>
+              <span class="date-range-pill">${formatDynamicRange(state.activeStartDate, state.cycleDays.length)}</span>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="resetActiveBtn" type="button" class="btn btn-danger-outline">Reset Centang</button>
+              <button id="openSaveModalBtn" type="button" class="btn btn-emerald">✅ Simpan &amp; Selesaikan Siklus</button>
+            </div>
+          </div>
+
+          <div class="presets-row">
+            <span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Preset Pola Cepat:</span>
+            ${builtinPresetsHtml}
+            ${customBtnHtml}
+          </div>
+
+          ${customPanelHtml}
+
+          <div class="builder-days-grid">
+            ${daysCardsHtml}
+          </div>
+
+          <div class="builder-footer-bar">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              <button id="addDayBtn" type="button" class="btn btn-primary" ${state.cycleDays.length >= 14 ? "disabled" : ""}>
+                + Tambah Hari (${state.cycleDays.length}/14)
+              </button>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:700; color:var(--text-muted);">
+                <span>Asumsi Shift Awal Siklus Berikutnya:</span>
+                <select id="nextCycleShiftSelect" style="padding:4px 8px; font-size:0.76rem;">
+                  ${nextShiftOptions}
+                </select>
+              </label>
+            </div>
+
+            <div style="font-family:var(--font-mono); font-size:0.74rem; font-weight:700; color:var(--text-muted);">
+              Komposisi: <strong style="color:var(--text-main);">${struct.workDaysCount} Kerja / ${struct.offDaysCount} Libur</strong> &bull;
+              <strong style="color:${struct.quickReturnCount >= 3 ? "var(--accent-rose)" : "var(--accent-amber)"};">${struct.quickReturnCount}x Quick Return</strong>
+            </div>
+          </div>
+
+          ${fatigueBannerHtml}
+        `;
+
+        if (state.customPanelOpen) {
+          renderCustomPreviewContent();
+        }
+      }
+
+      /* =====================================================================
+         9. RENDER TAB 1: CHECKLIST HARIAN & PENGINGAT KAFEIN REAL-TIME
+      ===================================================================== */
+      function renderMainTabs() {
+        const btnCheck = document.getElementById("tabChecklistBtn");
+        const btnRecap = document.getElementById("tabRecapBtn");
+        const viewCheck = document.getElementById("checklistView");
+        const viewRecap = document.getElementById("recapView");
+
+        if (state.mainTab === "recap") {
+          btnCheck.classList.remove("active");
+          btnRecap.classList.add("active");
+          viewCheck.classList.add("hidden");
+          viewRecap.classList.remove("hidden");
+          renderRecapView();
+        } else {
+          btnCheck.classList.add("active");
+          btnRecap.classList.remove("active");
+          viewCheck.classList.remove("hidden");
+          viewRecap.classList.add("hidden");
+          renderCaffeineBanner(new Date());
+          renderChecklistProgressBar();
+          renderDayPills();
+          renderCategoryChips();
+          renderChecklistItems();
+        }
+      }
+
+      function renderCaffeineBanner(now) {
+        const container = document.getElementById("caffeineSleepBanner");
+        if (!container) return;
+
+        const protocols = generateCycleProtocols(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate);
+        if (state.selectedDayIdx !== "all") {
+          state.bannerDayIdx = Number(state.selectedDayIdx);
+        }
+        if (state.bannerDayIdx >= protocols.length) {
+          state.bannerDayIdx = 0;
+        }
+
+        const activeProto = protocols[state.bannerDayIdx] || protocols[0];
+        const status = evaluateCaffeineStatus(activeProto, now);
+
+        container.className = "status-banner state-" + status.stateType;
+
+        let badgeClass = "badge-safe";
+        let badgeText = "AMAN KAFEIN";
+        let headlineText = `Jendela Aman Kafein Aktif — Batas Keras pukul ${activeProto.cutoffLabel}`;
+
+        if (status.stateType === "warn") {
+          badgeClass = "badge-warn";
+          badgeText = "HAMPIR BATAS KAFEIN";
+          headlineText = `Segera Hentikan Kafein! Mendekati Batas Keras pukul ${activeProto.cutoffLabel}`;
+        } else if (status.stateType === "stop") {
+          badgeClass = "badge-stop";
+          badgeText = "LEWAT BATAS KERAS";
+          headlineText = `STOP KAFEIN — Sudah melewati batas ${activeProto.cutoffLabel} demi menjaga kualitas tidur`;
+        }
+
+        if (state.soundEnabled && (status.stateType === "warn" || status.stateType === "stop")) {
+          const alertKey = `${activeProto.dayIdx}-${activeProto.todayShift}-${status.stateType}-${now.getHours()}`;
+          if (state.lastSoundAlertKey !== alertKey) {
+            state.lastSoundAlertKey = alertKey;
+            saveState();
+            playSoftChime();
+          }
+        }
+
+        const dayOptionsHtml = protocols.map(function (p) {
+          return `<option value="${p.dayIdx}" ${p.dayIdx === activeProto.dayIdx ? "selected" : ""}>${p.shortLabel} • ${p.calendarDateShort}</option>`;
+        }).join("");
+
+        const gapSummary = activeProto.isExtremeAfter
+          ? `🚨 Back-to-Back 0 Jam ke ${activeProto.nextShift}`
+          : activeProto.isQrAfter
+            ? `⚡ Quick Return ${activeProto.gapAfter} Jam ke ${activeProto.nextShift}`
+            : activeProto.gapAfter !== null
+              ? `✓ Jeda Normal ${activeProto.gapAfter} Jam ke ${activeProto.nextShift}`
+              : `✓ Besok: ${activeProto.nextShift}`;
+
+        container.innerHTML = `
+          <div class="banner-top">
+            <div style="flex:1; min-width:250px;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <span class="status-badge ${badgeClass}">${badgeText}</span>
+                <label style="font-size:0.74rem; font-weight:700; color:var(--text-muted); display:inline-flex; align-items:center; gap:5px;">
+                  <span>Pantau Hari:</span>
+                  <select id="bannerDaySelect" style="padding:3px 8px; font-size:0.75rem;">
+                    ${dayOptionsHtml}
+                  </select>
+                </label>
+                <span class="transition-chip">
+                  Dari: ${activeProto.prevShift} &rarr; <strong>${activeProto.todayShift}</strong> &rarr; Besok: ${activeProto.nextShift} (${gapSummary})
+                </span>
+              </div>
+
+              <div class="banner-headline">${headlineText}</div>
+
+              ${
+                status.stateType !== "stop"
+                  ? `<div class="countdown-pill">⏳ Hitung mundur menuju batas ${activeProto.cutoffLabel}: <strong>${status.countdownStr}</strong></div>`
+                  : `<div class="countdown-pill" style="color:var(--accent-rose);">🚫 Konsumsi air putih atau minuman bebas kafein hingga jadwal tidur selesai</div>`
+              }
+
+              <div>
+                <div class="sleep-target-box">
+                  <span>🛌 Target Blok Tidur:</span>
+                  <span style="font-family:var(--font-mono);">${activeProto.sleepTarget}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="banner-controls">
+              <label class="toggle-label">
+                <input id="soundToggleCheckbox" type="checkbox" ${state.soundEnabled ? "checked" : ""} />
+                <span>Pengingat Suara Lembut</span>
+              </label>
+              <button id="testReminderBtn" type="button" class="btn">
+                🔔 Tes Pengingat
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderChecklistProgressBar() {
+        const container = document.getElementById("checklistProgressBar");
+        const m = computeDynamicMetrics(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate, state.checked);
+        const barColor = m.totalPct >= 80 ? "var(--accent-emerald)" : "var(--accent-indigo)";
+
+        container.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span style="font-size:0.78rem; font-weight:800;">
+              Progres Siklus #${state.activeCycleNum} (${state.cycleDays.length} Hari):
+              <span style="font-family:var(--font-mono); color:${barColor};">${m.totalDone}/${m.totalItems} item (${m.totalPct}%)</span>
+            </span>
+            <span style="font-family:var(--font-mono); font-size:0.73rem; color:var(--text-muted);">
+              Blok Tidur: <strong>${m.sleepBlocksDone}/${m.sleepBlocksTotal}</strong> &bull; Batas Kafein: <strong>${m.caffeineDaysDone}/${m.caffeineDaysTotal}</strong>
+            </span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${m.totalPct}%; background:${barColor};"></div>
+          </div>
+        `;
+      }
+
+      function renderDayPills() {
+        const container = document.getElementById("dayPillsContainer");
+        const protocols = generateCycleProtocols(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate);
+        const m = computeDynamicMetrics(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate, state.checked);
+
+        const allPill = `
+          <button type="button" class="day-pill ${state.selectedDayIdx === "all" ? "active" : ""}" data-daypill="all">
+            <div class="day-pill-top">
+              <span>Semua Hari (${protocols.length})</span>
+            </div>
+            <div class="day-pill-sub">${m.totalDone}/${m.totalItems} selesai (${m.totalPct}%)</div>
+          </button>
+        `;
+
+        const dayPillsHtml = protocols.map(function (p) {
+          const done = p.items.filter(function (i) { return !!state.checked[i.id]; }).length;
+          const isActive = state.selectedDayIdx !== "all" && Number(state.selectedDayIdx) === p.dayIdx;
+          const badgeIcon = p.hasAnyExtreme ? " 🚨0J" : p.hasAnyQr ? " ⚡QR" : "";
+          return `
+            <button type="button" class="day-pill ${isActive ? "active" : ""}" data-daypill="${p.dayIdx}">
+              <div class="day-pill-top">
+                <span>${p.shortLabel}${badgeIcon}</span>
+              </div>
+              <div class="day-pill-sub">${p.calendarDateShort} • ${done}/${p.items.length}</div>
+            </button>
+          `;
+        }).join("");
+
+        container.innerHTML = allPill + dayPillsHtml;
+      }
+
+      function renderCategoryChips() {
+        const container = document.getElementById("categoryChipsContainer");
+        container.innerHTML = CATEGORIES.map(function (cat) {
+          const activeClass = state.selectedCategory === cat ? "active" : "";
+          return `<button type="button" class="chip ${activeClass}" data-catchip="${cat}">${cat}</button>`;
+        }).join("");
+      }
+
+      function renderChecklistItems() {
+        const container = document.getElementById("checklistItemsContainer");
+        const protocols = generateCycleProtocols(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate);
+        const visibleList = state.selectedDayIdx === "all"
+          ? protocols
+          : protocols.filter(function (p) { return p.dayIdx === Number(state.selectedDayIdx); });
+
+        container.innerHTML = visibleList.map(function (day) {
+          const filtered = day.items.filter(function (item) {
+            return state.selectedCategory === "Semua" || item.cat === state.selectedCategory;
+          });
+
+          const doneCount = day.items.filter(function (i) { return !!state.checked[i.id]; }).length;
+          let transitionBadge = `<span style="font-size:0.7rem; font-weight:800; padding:2px 8px; border-radius:6px; background:var(--accent-emerald-soft); color:var(--accent-emerald); margin-left:6px;">✓ Jeda Normal ${day.gapAfter !== null ? day.gapAfter + " Jam" : "Libur"}</span>`;
+          if (day.hasAnyExtreme) {
+            transitionBadge = `<span style="font-size:0.7rem; font-weight:800; padding:2px 8px; border-radius:6px; background:var(--accent-rose-soft); color:var(--accent-rose); margin-left:6px;">🚨 Back-to-Back 0 Jam</span>`;
+          } else if (day.hasAnyQr) {
+            transitionBadge = `<span style="font-size:0.7rem; font-weight:800; padding:2px 8px; border-radius:6px; background:var(--accent-amber-soft); color:var(--accent-amber); margin-left:6px;">⚡ Quick Return 8 Jam</span>`;
+          }
+
+          const itemsHtml = filtered.length === 0
+            ? `<div style="padding:20px; text-align:center; font-size:0.82rem; color:var(--text-muted);">Tidak ada item dengan kategori <strong>${state.selectedCategory}</strong> pada ${day.shortLabel}.</div>`
+            : filtered.map(function (item) {
+                const isChecked = !!state.checked[item.id];
+                const catClass = "cat-" + item.cat.split(" ")[0];
+                return `
+                  <div class="check-item ${isChecked ? "checked" : ""}" data-toggleitem="${item.id}" role="checkbox" aria-checked="${isChecked}" tabindex="0">
+                    <div class="check-box-ui">
+                      ${isChecked ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ""}
+                    </div>
+                    <div style="flex:1; min-width:0;">
+                      <div class="check-meta">
+                        <span class="time-badge">${item.time}</span>
+                        <span class="cat-badge ${catClass}">${item.cat}</span>
+                      </div>
+                      <div class="item-title">${item.title}</div>
+                      <div class="item-note"><strong>Riset:</strong> ${item.note}</div>
+                    </div>
+                  </div>
+                `;
+              }).join("");
+
+          return `
+            <div class="day-section">
+              <div class="day-section-header">
+                <div>
+                  <div class="day-section-title">
+                    ${day.title}
+                    <span class="time-badge" style="margin-left:6px;">${day.calendarDateShort} • ${day.shiftHours}</span>
+                    ${transitionBadge}
+                  </div>
+                  <div class="day-section-sub">${day.subtitle}</div>
+                </div>
+                <div style="font-family:var(--font-mono); font-size:0.78rem; font-weight:800; color:var(--accent-indigo);">
+                  ${doneCount}/${day.items.length} selesai
+                </div>
+              </div>
+              <div>${itemsHtml}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      /* =====================================================================
+         10. RENDER TAB 2: RECAP 1 SIKLUS (DINAMIS) & RECAP BULANAN
+      ===================================================================== */
+      function buildDynamicDiagnosis(metrics, rating) {
+        const list = [];
+        const struct = metrics.struct;
+
+        if (metrics.totalDone === 0) {
+          return [{
+            cls: "diag-info",
+            title: "Belum Ada Aktivitas Tercatat pada Siklus Ini",
+            desc: "Centang item protokol pada tab Checklist Harian untuk memperoleh analisis kepatuhan tidur terbagi dan batas kafein secara otomatis."
+          }];
+        }
+
+        if (struct.isHighFatigue) {
+          list.push({
+            cls: "diag-alert",
+            title: `Beban Siklus Tinggi (${struct.quickReturnCount}x Quick Return • ${struct.maxConsecutiveWork} Hari Kerja Beruntun)`,
+            desc: "Pada siklus dengan banyak jeda pendek, fokus utama adalah bertahan hidup secara fisiologis: jangan mengorbankan blok Tidur Inti 4,5 jam demi urusan non-darurat."
+          });
+        }
+
+        if (metrics.totalPct >= 85 && metrics.sleepBlocksDone === metrics.sleepBlocksTotal && metrics.caffeineDaysDone === metrics.caffeineDaysTotal) {
+          list.push({
+            cls: "diag-good",
+            title: "Kepatuhan Ritme Sirkadian Sangat Optimal",
+            desc: "Seluruh blok tidur terbagi dan batas keras kafein terpenuhi 100%. Pola ini melindungi tubuh dari penumpukan utang tidur kronis."
+          });
+        }
+
+        if (metrics.caffeineDaysDone < metrics.caffeineDaysTotal) {
+          list.push({
+            cls: "diag-warn",
+            title: `Disiplin Batas Kafein Baru ${metrics.caffeineDaysDone}/${metrics.caffeineDaysTotal} Hari`,
+            desc: "Kafein bertahan 5–6 jam di darah. Melewati jam cut-off saat menghadapi jeda quick return 8 jam akan memangkas struktur deep sleep Anda."
+          });
+        }
+
+        const weakDays = metrics.dayStats.filter(function (d) { return d.pct < 65; });
+        if (weakDays.length > 0) {
+          const names = weakDays.map(function (d) { return `${d.shortLabel} (${d.pct}%)`; }).join(", ");
+          list.push({
+            cls: "diag-alert",
+            title: "Titik Rawan Kepatuhan Terdeteksi",
+            desc: `Hari dengan kepatuhan di bawah 65%: ${names}. Pastikan memakai kacamata hitam sepulang dinas malam dan menutup tirai blackout total saat tidur siang.`
+          });
+        }
+
+        if (rating && rating <= 2 && metrics.totalPct >= 75) {
+          list.push({
+            cls: "diag-warn",
+            title: "Kepatuhan Tinggi Namun Energi Subjektif Rendah",
+            desc: "Evaluasi kondisi kamar tidur (suhu sejuk & kedap suara) dan perpanjang Tidur Reset pada hari libur menjadi 8,5–9 jam."
+          });
+        }
+
+        if (list.length === 0) {
+          list.push({
+            cls: "diag-info",
+            title: "Progres Siklus Cukup Stabil",
+            desc: `Skor kepatuhan total ${metrics.totalPct}%. Pertahankan disiplin jam cut-off kafein dan durasi siklus tidur 90 menit.`
+          });
+        }
+
+        return list;
+      }
+
+      function renderDynamicDaySvgChart(dayStats) {
+        const count = dayStats.length;
+        const w = Math.max(440, count * 68 + 60);
+        const h = 195;
+        const padLeft = 36;
+        const padBottom = 38;
+        const padTop = 22;
+        const chartH = h - padBottom - padTop;
+        const colW = (w - padLeft - 16) / Math.max(1, count);
+        const barW = Math.min(42, Math.max(24, colW * 0.58));
+
+        const gridLines = [0, 50, 80, 100].map(function (val) {
+          const y = padTop + chartH - (val / 100) * chartH;
+          const isTarget = val === 80;
+          return `
+            <line x1="${padLeft}" y1="${y}" x2="${w - 8}" y2="${y}"
+              stroke="${isTarget ? "#10b981" : "#64748b"}"
+              stroke-opacity="${isTarget ? "0.7" : "0.25"}"
+              stroke-dasharray="${isTarget ? "4 3" : "none"}"
+              stroke-width="1" />
+            <text x="${padLeft - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#94a3b8" font-family="monospace">${val}%</text>
+          `;
+        }).join("");
+
+        const bars = dayStats.map(function (d, idx) {
+          const x = padLeft + idx * colW + (colW - barW) / 2;
+          const barH = Math.max(4, (d.pct / 100) * chartH);
+          const y = padTop + chartH - barH;
+          const fill = d.pct >= 80 ? "#10b981" : d.pct >= 60 ? "#6366f1" : "#f43f5e";
+
+          return `
+            <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${fill}" />
+            <text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor" font-family="monospace">${d.pct}%</text>
+            <text x="${x + barW / 2}" y="${h - 20}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#94a3b8" font-family="monospace">H${idx + 1}</text>
+            <text x="${x + barW / 2}" y="${h - 7}" text-anchor="middle" font-size="8.5" fill="#64748b">${d.todayShift}</text>
+          `;
+        }).join("");
+
+        return `
+          <div style="overflow-x:auto;">
+            <svg viewBox="0 0 ${w} ${h}" width="100%" height="195" style="min-width:${Math.min(w, 360)}px; display:block;">
+              ${gridLines}
+              ${bars}
+            </svg>
+          </div>
+        `;
+      }
+
+      function renderMonthlyTrendSvgChart(cycles) {
+        const count = cycles.length;
+        const w = Math.max(580, count * 64 + 60);
+        const h = 210;
+        const padLeft = 38;
+        const padBottom = 38;
+        const padTop = 24;
+        const chartH = h - padBottom - padTop;
+        const slotW = (w - padLeft - 16) / Math.max(count, 1);
+        const barW = Math.min(44, Math.max(22, slotW * 0.56));
+
+        const gridLines = [0, 50, 80, 100].map(function (val) {
+          const y = padTop + chartH - (val / 100) * chartH;
+          const isTarget = val === 80;
+          return `
+            <line x1="${padLeft}" y1="${y}" x2="${w - 8}" y2="${y}"
+              stroke="${isTarget ? "#10b981" : "#64748b"}"
+              stroke-opacity="${isTarget ? "0.85" : "0.22"}"
+              stroke-dasharray="${isTarget ? "5 4" : "none"}"
+              stroke-width="${isTarget ? "1.5" : "1"}" />
+            <text x="${padLeft - 6}" y="${y + 3}" text-anchor="end" font-size="9.5" fill="${isTarget ? "#10b981" : "#94a3b8"}" font-family="monospace">${val}%</text>
+          `;
+        }).join("");
+
+        const targetLabelY = padTop + chartH - 0.8 * chartH - 4;
+        const targetText = `<text x="${w - 10}" y="${targetLabelY}" text-anchor="end" font-size="9" font-weight="bold" fill="#10b981" font-family="monospace">Target Optimal 80%</text>`;
+
+        const bars = cycles.map(function (c, idx) {
+          const pct = c.metrics.totalPct;
+          const x = padLeft + idx * slotW + (slotW - barW) / 2;
+          const barH = Math.max(4, (pct / 100) * chartH);
+          const y = padTop + chartH - barH;
+          const fill = pct >= 80 ? "#10b981" : pct >= 65 ? "#6366f1" : "#f59e0b";
+          const daysCount = c.cycleDays ? c.cycleDays.length : 4;
+
+          return `
+            <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${fill}" />
+            <text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor" font-family="monospace">${pct}%</text>
+            <text x="${x + barW / 2}" y="${h - 20}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#94a3b8" font-family="monospace">#${c.cycleNumber} (${daysCount}h)</text>
+            <text x="${x + barW / 2}" y="${h - 7}" text-anchor="middle" font-size="8.5" fill="#64748b">${formatShortDate(c.startDate)}</text>
+          `;
+        }).join("");
+
+        return `
+          <div style="overflow-x:auto;">
+            <svg viewBox="0 0 ${w} ${h}" width="100%" height="210" style="display:block;">
+              ${gridLines}
+              ${targetText}
+              ${bars}
+            </svg>
+          </div>
+        `;
+      }
+
+      function renderRecapView() {
+        const container = document.getElementById("recapView");
+        if (!container) return;
+
+        const liveMetrics = computeDynamicMetrics(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate, state.checked);
+        const liveObj = {
+          id: "live",
+          cycleNumber: state.activeCycleNum,
+          startDate: state.activeStartDate,
+          cycleDays: state.cycleDays.slice(),
+          dateRange: formatDynamicRange(state.activeStartDate, state.cycleDays.length),
+          rating: null,
+          notes: "Siklus aktif yang sedang berjalan.",
+          metrics: liveMetrics
+        };
+
+        let targetCycle = liveObj;
+        if (state.recapCycleId !== "live") {
+          const found = state.savedCycles.find(function (c) { return c.id === state.recapCycleId; });
+          if (found) {
+            targetCycle = found;
+          } else {
+            state.recapCycleId = "live";
+          }
+        }
+
+        const m = targetCycle.metrics;
+        const st = m.struct;
+        const diagnosisList = buildDynamicDiagnosis(m, targetCycle.rating);
+
+        const cycleOptions = [
+          `<option value="live" ${targetCycle.id === "live" ? "selected" : ""}>🟢 Siklus Aktif (#${state.activeCycleNum} • ${state.cycleDays.length} Hari)</option>`
+        ].concat(
+          state.savedCycles.slice().reverse().map(function (c) {
+            const len = c.cycleDays ? c.cycleDays.length : 4;
+            return `<option value="${c.id}" ${targetCycle.id === c.id ? "selected" : ""}>Siklus #${c.cycleNumber} (${len} Hari • ${formatShortDate(c.startDate)}) — Skor ${c.metrics.totalPct}%</option>`;
+          })
+        ).join("");
+
+        const pillarColors = {
+          "Tidur": "#6366f1",
+          "Kafein": "#f59e0b",
+          "Cahaya & Nutrisi": "#06b6d4",
+          "Pribadi": "#10b981",
+          "Kerja": "#64748b"
+        };
+
+        const pillarHtml = Object.keys(m.pillarStats).map(function (cat) {
+          const p = m.pillarStats[cat];
+          const color = pillarColors[cat] || "#6366f1";
+          return `
+            <div class="progress-row">
+              <div class="progress-row-head">
+                <span>${cat}</span>
+                <span style="font-family:var(--font-mono);">${p.done}/${p.total} (${p.pct}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${p.pct}%; background:${color};"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const diagHtml = diagnosisList.map(function (d) {
+          return `
+            <div class="diagnosis-box ${d.cls}">
+              <div style="font-weight:800; margin-bottom:3px;">${d.title}</div>
+              <div style="color:var(--text-main); opacity:0.9;">${d.desc}</div>
+            </div>
+          `;
+        }).join("");
+
+        const savedList = state.savedCycles.slice().sort(function (a, b) {
+          return a.startDate.localeCompare(b.startDate);
+        });
+        const totalSaved = savedList.length;
+
+        let totalCalendarDays = 0;
+        let totalWorkDays = 0;
+        let totalOffDays = 0;
+        let totalQrMonth = 0;
+
+        savedList.forEach(function (c) {
+          const cDays = c.cycleDays || ["Malam", "Siang", "Pagi", "Libur"];
+          totalCalendarDays += cDays.length;
+          if (c.metrics && c.metrics.struct) {
+            totalWorkDays += c.metrics.struct.workDaysCount;
+            totalOffDays += c.metrics.struct.offDaysCount;
+            totalQrMonth += c.metrics.struct.quickReturnCount;
+          }
+        });
+
+        const avgMonthlyScore = totalSaved > 0
+          ? Math.round(savedList.reduce(function (s, c) { return s + c.metrics.totalPct; }, 0) / totalSaved)
+          : 0;
+
+        const ratedCycles = savedList.filter(function (c) { return typeof c.rating === "number" && c.rating > 0; });
+        const avgRating = ratedCycles.length > 0
+          ? (ratedCycles.reduce(function (s, c) { return s + c.rating; }, 0) / ratedCycles.length).toFixed(1)
+          : "-";
+
+        const shiftAgg = {
+          Malam: { sumPct: 0, count: 0 },
+          Siang: { sumPct: 0, count: 0 },
+          Pagi: { sumPct: 0, count: 0 },
+          Libur: { sumPct: 0, count: 0 }
+        };
+        let qrDaysSumPct = 0;
+        let qrDaysCount = 0;
+
+        savedList.forEach(function (c) {
+          if (c.metrics && Array.isArray(c.metrics.dayStats)) {
+            c.metrics.dayStats.forEach(function (ds) {
+              if (shiftAgg[ds.todayShift]) {
+                shiftAgg[ds.todayShift].sumPct += ds.pct;
+                shiftAgg[ds.todayShift].count += 1;
+              }
+              if (ds.hasAnyQr) {
+                qrDaysSumPct += ds.pct;
+                qrDaysCount += 1;
+              }
+            });
+          }
+        });
+
+        const shiftBreakdownRows = SHIFT_TYPES.map(function (stName) {
+          const info = shiftAgg[stName];
+          const avg = info.count > 0 ? Math.round(info.sumPct / info.count) : 0;
+          const col = avg >= 80 ? "#10b981" : avg >= 65 ? "#6366f1" : "#f43f5e";
+          return `
+            <div class="progress-row">
+              <div class="progress-row-head">
+                <span>Shift ${stName} (${info.count} hari)</span>
+                <span style="font-family:var(--font-mono);">${avg}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${avg}%; background:${col};"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const qrAvgPct = qrDaysCount > 0 ? Math.round(qrDaysSumPct / qrDaysCount) : 0;
+
+        const monthlySectionBody = totalSaved === 0
+          ? `<div style="padding:28px; text-align:center; border:1px dashed var(--border-color); border-radius:12px; color:var(--text-muted); font-size:0.84rem;">
+               Belum ada riwayat siklus tersimpan. Klik <strong>"Simpan &amp; Selesaikan Siklus"</strong> pada panel atas setelah menyelesaikan siklus Anda, atau klik <strong>"🎲 Muat Data Simulasi 1 Bulan"</strong> untuk mencoba tampilan evaluasi bulanan.
+             </div>`
+          : `
+            <div class="two-col-grid">
+              <div class="sub-panel">
+                <h3>Grafik Tren Kepatuhan Antar-Siklus</h3>
+                ${renderMonthlyTrendSvgChart(savedList)}
+              </div>
+
+              <div class="sub-panel">
+                <h3>Analisis Titik Rawan per Jenis Shift &amp; Quick Return</h3>
+                ${shiftBreakdownRows}
+                <div class="diagnosis-box diag-warn" style="margin-top:12px; margin-bottom:0;">
+                  <strong>Performa Hari Quick Return (${qrDaysCount} hari):</strong> Rata-rata kepatuhan <strong>${qrAvgPct}%</strong> (total ${totalQrMonth}x Quick Return sepanjang bulan).
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Siklus</th>
+                    <th>Komposisi Pola</th>
+                    <th>Durasi</th>
+                    <th>QR</th>
+                    <th>Skor %</th>
+                    <th>Tidur</th>
+                    <th>Kafein</th>
+                    <th>Rating</th>
+                    <th style="text-align:right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${savedList.slice().reverse().map(function (c) {
+                    const cDays = c.cycleDays || ["Malam", "Siang", "Pagi", "Libur"];
+                    const shortCode = formatDaysAsCode(cDays);
+                    const qrCnt = c.metrics.struct ? c.metrics.struct.quickReturnCount : 2;
+                    const stars = c.rating ? "★".repeat(c.rating) : "-";
+                    return `
+                      <tr class="clickable-row" data-inspectcycle="${c.id}" title="Klik untuk melihat detail siklus ini pada Bagian A">
+                        <td style="font-family:var(--font-mono); font-weight:800;">#${c.cycleNumber}</td>
+                        <td style="font-family:var(--font-mono); font-weight:700;">${shortCode}</td>
+                        <td style="white-space:nowrap;">${cDays.length} Hari (${formatShortDate(c.startDate)})</td>
+                        <td style="font-family:var(--font-mono); color:${qrCnt >= 3 ? "var(--accent-rose)" : "var(--accent-amber)"};">${qrCnt}x</td>
+                        <td style="font-family:var(--font-mono); font-weight:800; color:${c.metrics.totalPct >= 80 ? "var(--accent-emerald)" : "var(--accent-indigo)"};">${c.metrics.totalPct}%</td>
+                        <td style="font-family:var(--font-mono);">${c.metrics.sleepBlocksDone}/${c.metrics.sleepBlocksTotal}</td>
+                        <td style="font-family:var(--font-mono);">${c.metrics.caffeineDaysDone}/${c.metrics.caffeineDaysTotal}</td>
+                        <td style="color:var(--accent-amber);">${stars}</td>
+                        <td style="text-align:right; white-space:nowrap;">
+                          <button type="button" class="btn btn-danger-outline" style="padding:4px 8px; font-size:0.72rem;" data-delcycle="${c.id}">Hapus</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+        const compBadge = `${st.totalDays} Hari • ${st.workDaysCount} Kerja / ${st.offDaysCount} Libur • ${st.quickReturnCount}x Quick Return`;
+
+        container.innerHTML = `
+          <!-- SUB-BAGIAN A: RECAP 1 SIKLUS -->
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border-color);">
+              <div>
+                <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--accent-indigo);">Sub-Bagian A • Evaluasi 1 Siklus Dinamis</div>
+                <h2 style="font-size:1.15rem; font-weight:800; margin-top:2px;">Recap 1 Siklus Kerja Shift</h2>
+                <div style="font-family:var(--font-mono); font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-top:4px;">
+                  Komposisi: <span style="color:var(--accent-indigo);">${compBadge}</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label for="recapCycleSelect" style="font-size:0.76rem; font-weight:700; color:var(--text-muted);">Pilih Siklus:</label>
+                <select id="recapCycleSelect">${cycleOptions}</select>
+              </div>
+            </div>
+
+            <!-- 4 Kartu Metrik Utama -->
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Skor Kepatuhan Total</div>
+                <div class="metric-val" style="color:var(--accent-indigo);">${m.totalPct}%</div>
+                <div class="metric-sub">${m.totalDone} dari ${m.totalItems} item protokol</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Blok Tidur Terpenuhi</div>
+                <div class="metric-val" style="color:var(--accent-emerald);">${m.sleepBlocksDone}/${m.sleepBlocksTotal}</div>
+                <div class="metric-sub">Siklus tidur terbagi 90 mnt</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Disiplin Batas Kafein</div>
+                <div class="metric-val" style="color:var(--accent-amber);">${m.caffeineDaysDone}/${m.caffeineDaysTotal}</div>
+                <div class="metric-sub">Hari patuh jam cut-off</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Pribadi &amp; Pemulihan</div>
+                <div class="metric-val">${m.personalDone}/${m.personalTotal}</div>
+                <div class="metric-sub">${targetCycle.rating ? "Rating: " + "★".repeat(targetCycle.rating) : "Siklus Live Aktif"}</div>
+              </div>
+            </div>
+
+            <!-- Grafik SVG Per Hari Dinamis & Breakdown 5 Pilar -->
+            <div class="two-col-grid">
+              <div class="sub-panel">
+                <h3>Grafik Kepatuhan per Hari (${st.totalDays} Hari)</h3>
+                ${renderDynamicDaySvgChart(m.dayStats)}
+              </div>
+              <div class="sub-panel">
+                <h3>Breakdown 5 Kategori Pilar Protokol</h3>
+                ${pillarHtml}
+              </div>
+            </div>
+
+            <!-- Diagnosis & Rekomendasi Otomatis -->
+            <div>
+              <h3 style="font-size:0.86rem; font-weight:800; margin-bottom:10px;">🧠 Diagnosis &amp; Rekomendasi Otomatis Berbasis Riset</h3>
+              ${diagHtml}
+            </div>
+          </div>
+
+          <!-- SUB-BAGIAN B: RECAP & TREN BULANAN -->
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border-color);">
+              <div>
+                <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--accent-emerald);">Sub-Bagian B • Evaluasi Makro (Target 30 Hari Kalender)</div>
+                <h2 style="font-size:1.15rem; font-weight:800; margin-top:2px;">Recap &amp; Tren Bulanan</h2>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button id="loadSimMonthBtn" type="button" class="btn btn-primary">
+                  🎲 Muat Data Simulasi 1 Bulan
+                </button>
+                <button id="copySummaryBtn" type="button" class="btn">
+                  📋 Salin Ringkasan
+                </button>
+                <button id="exportCsvBtn" type="button" class="btn">
+                  📥 Ekspor CSV
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 Kartu Ringkasan Bulanan -->
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Total Hari Tercatat</div>
+                <div class="metric-val">${totalCalendarDays}<span style="font-size:0.9rem; color:var(--text-dim);"> / 30 hr</span></div>
+                <div class="metric-sub">${totalWorkDays} Kerja / ${totalOffDays} Libur (${totalSaved} siklus)</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Rata-rata Skor Bulanan</div>
+                <div class="metric-val" style="color:var(--accent-emerald);">${avgMonthlyScore}%</div>
+                <div class="metric-sub">Target optimal &ge; 80%</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Beban Quick Return</div>
+                <div class="metric-val" style="color:var(--accent-rose);">${totalQrMonth}x</div>
+                <div class="metric-sub">Jeda &lt; 11 jam dalam 1 bulan</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Rata-rata Rating Energi</div>
+                <div class="metric-val" style="color:var(--accent-amber);">${avgRating}<span style="font-size:0.9rem; color:var(--text-dim);"> / 5</span></div>
+                <div class="metric-sub">Kualitas tidur subjektif</div>
+              </div>
+            </div>
+
+            ${monthlySectionBody}
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         11. SIMULASI 1 BULAN (STANDAR 3-1, SIKLUS GANDA 6-1 & POLA CUSTOM)
+      ===================================================================== */
+      function loadSimulatedMonthWithVariations() {
+        const scenarios = [
+          {
+            offset: -28,
+            days: ["Malam", "Siang", "Pagi", "Libur"],
+            nextStart: "Malam",
+            targetPct: 68,
+            rating: 3,
+            notes: "Siklus standar 3-1 (M-S-P-L); adaptasi kacamata hitam sepulang malam."
+          },
+          {
+            offset: -24,
+            days: ["Malam", "Siang", "Pagi", "Libur"],
+            nextStart: "Malam",
+            targetPct: 76,
+            rating: 3,
+            notes: "Batas kafein 100% patuh; Tidur Inti 1 tembus 4,5 jam."
+          },
+          {
+            offset: -20,
+            days: ["Malam", "Siang", "Pagi", "Malam", "Siang", "Pagi", "Libur"],
+            nextStart: "Malam",
+            targetPct: 72,
+            rating: 2,
+            notes: "Perubahan mendadak Siklus Ganda 6-1 (M-S-P-M-S-P-L); fokus tidur inti darurat."
+          },
+          {
+            offset: -13,
+            days: ["Malam", "Siang", "Pagi", "Libur"],
+            nextStart: "Malam",
+            targetPct: 84,
+            rating: 4,
+            notes: "Kembali ke pola standar 3-1; pemulihan penuh di Hari 4."
+          },
+          {
+            offset: -9,
+            days: ["Malam", "Siang", "Pagi", "Malam", "Libur"],
+            nextStart: "Malam",
+            targetPct: 86,
+            rating: 4,
+            notes: "Pola custom M-S-P-M-L; tidur inti darurat sore 15.00–19.30 berjalan lancar."
+          },
+          {
+            offset: -4,
+            days: ["Malam", "Siang", "Pagi", "Libur"],
+            nextStart: "Malam",
+            targetPct: 92,
+            rating: 5,
+            notes: "Ritme sirkadian stabil, seluruh blok tidur dan olahraga Jendela Emas terlaksana."
+          }
+        ];
+
+        const generated = scenarios.map(function (sc, idx) {
+          const startIso = addDays(state.activeStartDate, sc.offset);
+          const protos = generateCycleProtocols(sc.days, sc.nextStart, startIso);
+          const simChecked = {};
+
+          protos.forEach(function (p, dIdx) {
+            p.items.forEach(function (item, iIdx) {
+              const bias = p.hasAnyQr ? -5 : 5;
+              const roll = (idx * 17 + dIdx * 13 + iIdx * 7) % 100;
+              if (roll < sc.targetPct + bias) {
+                simChecked[item.id] = true;
+              }
+            });
+          });
+
+          return {
+            id: "sim-" + (idx + 1) + "-" + Date.now(),
+            cycleNumber: idx + 1,
+            startDate: startIso,
+            cycleDays: sc.days.slice(),
+            nextCycleFirstShift: sc.nextStart,
+            dateRange: formatDynamicRange(startIso, sc.days.length),
+            rating: sc.rating,
+            notes: sc.notes,
+            metrics: computeDynamicMetrics(sc.days, sc.nextStart, startIso, simChecked)
+          };
+        });
+
+        state.savedCycles = generated;
+        state.recapCycleId = generated[generated.length - 1].id;
+        saveState();
+        renderRecapView();
+        showToast("🎲 6 siklus simulasi (28 hari, termasuk Siklus Ganda 6-1 & Custom M-S-P-M-L) dimuat!");
+      }
+
+      function exportMonthlyCsv() {
+        if (state.savedCycles.length === 0) {
+          showToast("⚠️ Belum ada data siklus tersimpan untuk diekspor.");
+          return;
+        }
+        const header = ["Siklus", "Tanggal Mulai", "Durasi Hari", "Pola Shift", "Quick Return", "Skor Total (%)", "Blok Tidur", "Batas Kafein", "Rating (1-5)", "Catatan"];
+        const rows = state.savedCycles.map(function (c) {
+          const cDays = c.cycleDays || ["Malam", "Siang", "Pagi", "Libur"];
+          const patternStr = cDays.join("->");
+          const qrCnt = c.metrics.struct ? c.metrics.struct.quickReturnCount : 0;
+          const safeNote = (c.notes || "").replace(/"/g, '""');
+          return [
+            c.cycleNumber,
+            c.startDate,
+            cDays.length,
+            `"${patternStr}"`,
+            qrCnt,
+            c.metrics.totalPct,
+            `"${c.metrics.sleepBlocksDone}/${c.metrics.sleepBlocksTotal}"`,
+            `"${c.metrics.caffeineDaysDone}/${c.metrics.caffeineDaysTotal}"`,
+            c.rating || "",
+            `"${safeNote}"`
+          ].join(",");
+        });
+
+        const csvString = [header.join(",")].concat(rows).join("\n");
+        try {
+          const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "recap_siklus_shift_dinamis.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("📥 File CSV berhasil diunduh.");
+        } catch (e) {
+          copyTextSafe(csvString);
+        }
+      }
+
+      /* Modal Simpan Siklus */
+      let modalRating = 4;
+      const RATING_LABELS = {
+        1: "1/5 — Sangat lelah, defisit tidur berat",
+        2: "2/5 — Lelah, beberapa blok tidur terganggu",
+        3: "3/5 — Cukup stabil, masih ada kantuk ringan",
+        4: "4/5 — Bugar & fokus terjaga sepanjang shift",
+        5: "5/5 — Sangat prima, ritme sirkadian optimal"
+      };
+
+      function renderStars() {
+        const row = document.getElementById("starRatingRow");
+        const hint = document.getElementById("starRatingHint");
+        row.innerHTML = [1, 2, 3, 4, 5].map(function (n) {
+          return `<button type="button" class="star-btn ${n <= modalRating ? "active" : ""}" data-star="${n}">★</button>`;
+        }).join("");
+        hint.textContent = RATING_LABELS[modalRating] || "";
+      }
+
+      function openSaveModal() {
+        const m = computeDynamicMetrics(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate, state.checked);
+        const patternCode = formatDaysAsCode(state.cycleDays);
+        document.getElementById("saveModalSummary").innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:6px;">
+            <span>Siklus #${state.activeCycleNum} (${patternCode})</span>
+            <span style="font-family:var(--font-mono); color:var(--accent-indigo);">${formatDynamicRange(state.activeStartDate, state.cycleDays.length)}</span>
+          </div>
+          <div>Skor Total: <strong>${m.totalPct}%</strong> (${m.totalDone}/${m.totalItems}) &bull; Tidur: <strong>${m.sleepBlocksDone}/${m.sleepBlocksTotal}</strong> &bull; Kafein: <strong>${m.caffeineDaysDone}/${m.caffeineDaysTotal}</strong></div>
+        `;
+        modalRating = 4;
+        renderStars();
+        document.getElementById("cycleNotesInput").value = "";
+        document.getElementById("saveCycleModal").classList.add("open");
+      }
+
+      function closeSaveModal() {
+        document.getElementById("saveCycleModal").classList.remove("open");
+      }
+
+      function confirmSaveCycle() {
+        const m = computeDynamicMetrics(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate, state.checked);
+        const notes = document.getElementById("cycleNotesInput").value.trim();
+        const prevLen = state.cycleDays.length;
+
+        const record = {
+          id: "cyc-" + Date.now(),
+          cycleNumber: state.activeCycleNum,
+          startDate: state.activeStartDate,
+          cycleDays: state.cycleDays.slice(),
+          nextCycleFirstShift: state.nextCycleFirstShift,
+          dateRange: formatDynamicRange(state.activeStartDate, prevLen),
+          rating: modalRating,
+          notes: notes,
+          metrics: m
+        };
+
+        state.savedCycles.push(record);
+        state.recapCycleId = record.id;
+        state.checked = {};
+        state.activeCycleNum += 1;
+        state.activeStartDate = addDays(state.activeStartDate, prevLen);
+        state.mainTab = "recap";
+
+        saveState();
+        closeSaveModal();
+        renderShiftBuilder();
+        renderMainTabs();
+        showToast(`✅ Siklus #${record.cycleNumber} disimpan! Lanjut ke Siklus #${state.activeCycleNum}.`);
+      }
+
+      /* Modal Konfirmasi */
+      let confirmCallback = null;
+      function openConfirm(title, message, onOk) {
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        confirmCallback = onOk;
+        document.getElementById("confirmModal").classList.add("open");
+      }
+
+      function closeConfirm() {
+        document.getElementById("confirmModal").classList.remove("open");
+        confirmCallback = null;
+      }
+
+      /* =====================================================================
+         12. EVENT LISTENERS & DELEGASI BERSIH
+      ===================================================================== */
+      function bindEvents() {
+        // Toggle Tema
+        document.getElementById("themeToggleBtn").addEventListener("click", function () {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          applyTheme();
+          saveState();
+        });
+
+        // Delegasi Input di Dynamic Shift Builder
+        const builderEl = document.getElementById("shiftBuilderContainer");
+
+        builderEl.addEventListener("input", function (e) {
+          if (e.target.id === "customPatternTextInput") {
+            state.customInputText = e.target.value;
+            saveState();
+            renderCustomPreviewContent();
+          }
+        });
+
+        builderEl.addEventListener("keydown", function (e) {
+          if (e.target.id === "customPatternTextInput" && e.key === "Enter") {
+            e.preventDefault();
+            const applyBtn = document.getElementById("applyCustomPatternBtn");
+            if (applyBtn) applyBtn.click();
+          }
+        });
+
+        builderEl.addEventListener("change", function (e) {
+          if (e.target.id === "cycleStartDateInput") {
+            if (e.target.value) {
+              state.activeStartDate = e.target.value;
+              saveState();
+              renderShiftBuilder();
+              renderMainTabs();
+            }
+            return;
+          }
+
+          if (e.target.id === "nextCycleShiftSelect") {
+            state.nextCycleFirstShift = e.target.value;
+            saveState();
+            renderShiftBuilder();
+            renderMainTabs();
+            return;
+          }
+
+          if (e.target.hasAttribute("data-changeshift")) {
+            const idx = Number(e.target.getAttribute("data-changeshift"));
+            const newShift = e.target.value;
+            state.cycleDays[idx] = newShift;
+            state.customInputText = formatDaysAsCode(state.cycleDays);
+            saveState();
+            renderShiftBuilder();
+            renderMainTabs();
+            showToast(`🔄 Hari ${idx + 1} diubah menjadi ${newShift}. Protokol otomatis disesuaikan.`);
+          }
+        });
+
+        builderEl.addEventListener("click", function (e) {
+          // Preset Pola Cepat (Standar 3-1 & Siklus Ganda 6-1)
+          const presetBtn = e.target.closest("[data-presetid]");
+          if (presetBtn) {
+            const pid = presetBtn.getAttribute("data-presetid");
+            const found = PRESET_PATTERNS.find(function (p) { return p.id === pid; });
+            if (found) {
+              state.cycleDays = found.days.slice();
+              state.nextCycleFirstShift = found.nextStart;
+              state.customInputText = formatDaysAsCode(found.days);
+              state.customPanelOpen = false;
+              state.selectedDayIdx = "all";
+              state.bannerDayIdx = 0;
+              saveState();
+              renderShiftBuilder();
+              renderMainTabs();
+              showToast(`⚡ Preset "${found.name}" diterapkan.`);
+            }
+            return;
+          }
+
+          // Toggle Panel Custom (Input Pola Sendiri)
+          if (e.target.closest("#toggleCustomPresetBtn")) {
+            state.customPanelOpen = !state.customPanelOpen;
+            if (state.customPanelOpen && !state.customInputText.trim()) {
+              state.customInputText = formatDaysAsCode(state.cycleDays);
+            }
+            saveState();
+            renderShiftBuilder();
+            return;
+          }
+
+          if (e.target.closest("#closeCustomPanelBtn")) {
+            state.customPanelOpen = false;
+            saveState();
+            renderShiftBuilder();
+            return;
+          }
+
+          // Tombol Bantu Susun Cepat (+ Malam, + Siang, + Pagi, + Libur)
+          const quickAppendBtn = e.target.closest("[data-quickappend]");
+          if (quickAppendBtn) {
+            const code = quickAppendBtn.getAttribute("data-quickappend");
+            const parsed = parseCustomPatternInput(state.customInputText);
+            if (parsed.days.length >= 14) {
+              showToast("⚠️ Maksimal 14 hari per siklus custom.");
+              return;
+            }
+            const currentCodes = parsed.days.map(function (d) { return d[0]; });
+            currentCodes.push(code);
+            state.customInputText = currentCodes.join("-");
+            saveState();
+            const inp = document.getElementById("customPatternTextInput");
+            if (inp) inp.value = state.customInputText;
+            renderCustomPreviewContent();
+            return;
+          }
+
+          if (e.target.closest("#quickBackspaceBtn")) {
+            const parsed = parseCustomPatternInput(state.customInputText);
+            const currentCodes = parsed.days.map(function (d) { return d[0]; });
+            currentCodes.pop();
+            state.customInputText = currentCodes.join("-");
+            saveState();
+            const inp = document.getElementById("customPatternTextInput");
+            if (inp) inp.value = state.customInputText;
+            renderCustomPreviewContent();
+            return;
+          }
+
+          if (e.target.closest("#quickClearBtn")) {
+            state.customInputText = "";
+            saveState();
+            const inp = document.getElementById("customPatternTextInput");
+            if (inp) inp.value = "";
+            renderCustomPreviewContent();
+            return;
+          }
+
+          // Terapkan Pola Custom ke Siklus Aktif
+          if (e.target.closest("#applyCustomPatternBtn")) {
+            const parsed = parseCustomPatternInput(state.customInputText);
+            if (parsed.days.length === 0) {
+              showToast("⚠️ Masukkan minimal 1 hari shift (contoh: M-S-P-M-L).");
+              return;
+            }
+            state.cycleDays = parsed.days.slice();
+            state.customInputText = formatDaysAsCode(parsed.days);
+            state.nextCycleFirstShift = parsed.days[0] === "Libur" ? "Malam" : parsed.days[0];
+            state.checked = {};
+            state.selectedDayIdx = "all";
+            state.bannerDayIdx = 0;
+            saveState();
+            renderShiftBuilder();
+            renderMainTabs();
+            showToast(`✅ Pola Custom (${state.customInputText} • ${parsed.days.length} Hari) diterapkan & transisi dihitung otomatis!`);
+            return;
+          }
+
+          // Simpan Pola Custom ke Daftar Preset Tersimpan User
+          if (e.target.closest("#saveCustomPresetBtn")) {
+            const parsed = parseCustomPatternInput(state.customInputText);
+            if (parsed.days.length === 0) {
+              showToast("⚠️ Pola custom masih kosong, tidak ada yang disimpan.");
+              return;
+            }
+            const codeStr = formatDaysAsCode(parsed.days);
+            const exists = state.savedCustomPresets.some(function (cp) { return cp.code === codeStr; });
+            if (exists) {
+              showToast(`ℹ️ Pola "${codeStr}" sudah ada di daftar Preset Custom Tersimpan.`);
+              return;
+            }
+            state.savedCustomPresets.push({
+              id: "cp-" + Date.now(),
+              name: codeStr,
+              code: codeStr,
+              days: parsed.days.slice()
+            });
+            saveState();
+            renderShiftBuilder();
+            showToast(`💾 Pola custom "${codeStr}" disimpan ke preset Anda!`);
+            return;
+          }
+
+          // Terapkan Preset Custom Tersimpan
+          const applySavedBtn = e.target.closest("[data-applysavedcustom]");
+          if (applySavedBtn) {
+            const cpId = applySavedBtn.getAttribute("data-applysavedcustom");
+            const foundCp = state.savedCustomPresets.find(function (x) { return x.id === cpId; });
+            if (foundCp) {
+              state.cycleDays = foundCp.days.slice();
+              state.customInputText = foundCp.code;
+              state.nextCycleFirstShift = foundCp.days[0] === "Libur" ? "Malam" : foundCp.days[0];
+              state.checked = {};
+              state.selectedDayIdx = "all";
+              state.bannerDayIdx = 0;
+              saveState();
+              renderShiftBuilder();
+              renderMainTabs();
+              showToast(`⚡ Preset custom "${foundCp.name}" diterapkan.`);
+            }
+            return;
+          }
+
+          // Hapus Preset Custom Tersimpan
+          const delSavedBtn = e.target.closest("[data-delsavedcustom]");
+          if (delSavedBtn) {
+            const cpId = delSavedBtn.getAttribute("data-delsavedcustom");
+            state.savedCustomPresets = state.savedCustomPresets.filter(function (x) { return x.id !== cpId; });
+            saveState();
+            renderShiftBuilder();
+            showToast("🗑️ Preset custom dihapus.");
+            return;
+          }
+
+          // Tambah Hari (+ Tambah Hari)
+          if (e.target.closest("#addDayBtn")) {
+            if (state.cycleDays.length >= 14) {
+              showToast("⚠️ Maksimal 14 hari dalam satu siklus aktif.");
+              return;
+            }
+            const lastShift = state.cycleDays[state.cycleDays.length - 1];
+            const nextDefault = lastShift === "Malam" ? "Siang"
+              : lastShift === "Siang" ? "Pagi"
+              : lastShift === "Pagi" ? "Libur"
+              : "Malam";
+            state.cycleDays.push(nextDefault);
+            state.customInputText = formatDaysAsCode(state.cycleDays);
+            saveState();
+            renderShiftBuilder();
+            renderMainTabs();
+            showToast(`➕ Hari ${state.cycleDays.length} (${nextDefault}) ditambahkan ke siklus.`);
+            return;
+          }
+
+          // Hapus Hari Tertentu
+          const delDayBtn = e.target.closest("[data-removeday]");
+          if (delDayBtn) {
+            if (state.cycleDays.length <= 1) return;
+            const removeIdx = Number(delDayBtn.getAttribute("data-removeday"));
+            state.cycleDays.splice(removeIdx, 1);
+            state.customInputText = formatDaysAsCode(state.cycleDays);
+
+            const updatedChecked = {};
+            Object.keys(state.checked).forEach(function (k) {
+              const sep = k.indexOf("_");
+              if (sep === -1) return;
+              const dIdx = Number(k.slice(0, sep));
+              const itemKey = k.slice(sep + 1);
+              if (dIdx < removeIdx) {
+                updatedChecked[k] = state.checked[k];
+              } else if (dIdx > removeIdx) {
+                updatedChecked[`${dIdx - 1}_${itemKey}`] = state.checked[k];
+              }
+            });
+            state.checked = updatedChecked;
+
+            if (state.bannerDayIdx >= state.cycleDays.length) state.bannerDayIdx = 0;
+            if (state.selectedDayIdx !== "all" && Number(state.selectedDayIdx) >= state.cycleDays.length) {
+              state.selectedDayIdx = "all";
+            }
+
+            saveState();
+            renderShiftBuilder();
+            renderMainTabs();
+            showToast(`🗑️ Hari ${removeIdx + 1} dihapus dari siklus.`);
+            return;
+          }
+
+          // Reset Centang
+          if (e.target.closest("#resetActiveBtn")) {
+            openConfirm(
+              "Reset Centang Siklus Aktif?",
+              "Semua tanda centang pada siklus berjalan akan dikosongkan. Urutan hari dan riwayat siklus tersimpan tetap aman.",
+              function () {
+                state.checked = {};
+                saveState();
+                renderMainTabs();
+                showToast("🔄 Centang siklus aktif berhasil direset.");
+              }
+            );
+            return;
+          }
+
+          // Buka Modal Simpan Siklus
+          if (e.target.closest("#openSaveModalBtn")) {
+            openSaveModal();
+          }
+        });
+
+        // Modal Simpan Siklus
+        document.getElementById("closeSaveModalBtn").addEventListener("click", closeSaveModal);
+        document.getElementById("cancelSaveModalBtn").addEventListener("click", closeSaveModal);
+        document.getElementById("confirmSaveCycleBtn").addEventListener("click", confirmSaveCycle);
+
+        document.getElementById("starRatingRow").addEventListener("click", function (e) {
+          const btn = e.target.closest("[data-star]");
+          if (btn) {
+            modalRating = Number(btn.getAttribute("data-star"));
+            renderStars();
+          }
+        });
+
+        // Modal Konfirmasi
+        document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+        document.getElementById("confirmOkBtn").addEventListener("click", function () {
+          if (typeof confirmCallback === "function") confirmCallback();
+          closeConfirm();
+        });
+
+        // 2 Tab Utama
+        document.querySelectorAll("[data-maintab]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.mainTab = btn.getAttribute("data-maintab");
+            saveState();
+            renderMainTabs();
+          });
+        });
+
+        // Delegasi di Tab Checklist
+        const checklistView = document.getElementById("checklistView");
+        checklistView.addEventListener("click", function (e) {
+          const dayBtn = e.target.closest("[data-daypill]");
+          if (dayBtn) {
+            const val = dayBtn.getAttribute("data-daypill");
+            state.selectedDayIdx = val === "all" ? "all" : Number(val);
+            if (state.selectedDayIdx !== "all") {
+              state.bannerDayIdx = state.selectedDayIdx;
+            }
+            saveState();
+            renderCaffeineBanner(new Date());
+            renderDayPills();
+            renderChecklistItems();
+            return;
+          }
+
+          const catBtn = e.target.closest("[data-catchip]");
+          if (catBtn) {
+            state.selectedCategory = catBtn.getAttribute("data-catchip");
+            saveState();
+            renderCategoryChips();
+            renderChecklistItems();
+            return;
+          }
+
+          const itemRow = e.target.closest("[data-toggleitem]");
+          if (itemRow) {
+            const id = itemRow.getAttribute("data-toggleitem");
+            state.checked[id] = !state.checked[id];
+            saveState();
+            renderChecklistProgressBar();
+            renderDayPills();
+            renderChecklistItems();
+            return;
+          }
+
+          if (e.target.closest("#testReminderBtn")) {
+            playSoftChime();
+            const protocols = generateCycleProtocols(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate);
+            const p = protocols[state.bannerDayIdx] || protocols[0];
+            showToast(`🔔 Tes Pengingat: Batas keras kafein ${p.shortLabel} pukul ${p.cutoffLabel}.`);
+          }
+        });
+
+        checklistView.addEventListener("change", function (e) {
+          if (e.target.id === "bannerDaySelect") {
+            state.bannerDayIdx = Number(e.target.value);
+            saveState();
+            renderCaffeineBanner(new Date());
+          } else if (e.target.id === "soundToggleCheckbox") {
+            state.soundEnabled = e.target.checked;
+            saveState();
+            if (state.soundEnabled) {
+              playSoftChime();
+              showToast("🔔 Pengingat suara lembut diaktifkan.");
+            } else {
+              showToast("🔕 Pengingat suara dinonaktifkan.");
+            }
+          }
+        });
+
+        // Delegasi di Tab Recap & Evaluasi
+        const recapView = document.getElementById("recapView");
+        recapView.addEventListener("change", function (e) {
+          if (e.target.id === "recapCycleSelect") {
+            state.recapCycleId = e.target.value;
+            saveState();
+            renderRecapView();
+          }
+        });
+
+        recapView.addEventListener("click", function (e) {
+          if (e.target.closest("#loadSimMonthBtn")) {
+            loadSimulatedMonthWithVariations();
+            return;
+          }
+          if (e.target.closest("#copySummaryBtn")) {
+            const totalSaved = state.savedCycles.length;
+            const avgScore = totalSaved > 0
+              ? Math.round(state.savedCycles.reduce(function (s, c) { return s + c.metrics.totalPct; }, 0) / totalSaved)
+              : computeDynamicMetrics(state.cycleDays, state.nextCycleFirstShift, state.activeStartDate, state.checked).totalPct;
+            const summaryText = [
+              "📊 RECAP EVALUASI PROTOKOL SIKLUS SHIFT DINAMIS",
+              `• Siklus Aktif: #${state.activeCycleNum} (${formatDaysAsCode(state.cycleDays)})`,
+              `• Total Siklus Tersimpan: ${totalSaved} siklus`,
+              `• Rata-rata Skor Kepatuhan: ${avgScore}%`
+            ].join("\n");
+            copyTextSafe(summaryText);
+            return;
+          }
+          if (e.target.closest("#exportCsvBtn")) {
+            exportMonthlyCsv();
+            return;
+          }
+
+          const delBtn = e.target.closest("[data-delcycle]");
+          if (delBtn) {
+            e.stopPropagation();
+            const id = delBtn.getAttribute("data-delcycle");
+            openConfirm("Hapus Riwayat Siklus?", "Data siklus ini akan dihapus dari riwayat evaluasi bulanan.", function () {
+              state.savedCycles = state.savedCycles.filter(function (c) { return c.id !== id; });
+              if (state.recapCycleId === id) state.recapCycleId = "live";
+              saveState();
+              renderRecapView();
+              showToast("🗑️ Riwayat siklus berhasil dihapus.");
+            });
+            return;
+          }
+
+          const inspectRow = e.target.closest("[data-inspectcycle]");
+          if (inspectRow) {
+            state.recapCycleId = inspectRow.getAttribute("data-inspectcycle");
+            saveState();
+            renderRecapView();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+      }
+
+      /* =====================================================================
+         13. LIVE CLOCK & INISIALISASI
+      ===================================================================== */
+      function tickClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        const el = document.getElementById("liveClock");
+        if (el) el.textContent = `${hh}:${mm}:${ss}`;
+
+        if (state.mainTab === "checklist") {
+          renderCaffeineBanner(now);
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", function () {
+        loadState();
+        renderShiftBuilder();
+        renderMainTabs();
+        bindEvents();
+        tickClock();
+        setInterval(tickClock, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
